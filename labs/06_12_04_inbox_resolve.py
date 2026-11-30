@@ -1,153 +1,139 @@
-# %% [markdown]
-# Queue interrupts into an inbox and resolve them.
-#
-# Cell 1 drops three tickets and lists the parked rows. Cell 2 resolves
-# T-3001 with approve and T-3009 with reject, both as reviewer-anna.
-# Cell 3 causes the crossed resume on purpose.
-
 # %%
+"""Lab 27.4: queue parked runs into an inbox and resolve them.
+
+What we build: the approval inbox for the DataFlow desk. Three tickets land in the drop folder and the Lab 27.2 trigger
+(the package's watch) runs the desk on each, one thread per ticket. list_parked asks the checkpointer which threads
+exist and keeps the ones whose latest state waits on a person: those are the inbox's rows. resolve answers one row:
+it resumes that one thread with the reviewer's answer, and the reviewer's name travels with it.
+
+What you learn: the checkpoint store is the queue, so no separate table is needed. A row is resolved by its thread id,
+and nothing else moves: one thread per answer. The actor rides the resume three ways: in the answer the parked node
+reads, in the state, and in the run's context, which is where the refund tool reads who is acting, so the refund
+row names the reviewer.
+
+What will be true on your screen (lecture 27.4): the model line and two versions, the SQLite file and the refunds
+file, the three tickets dropped (T-3001 and T-3009 ask for refunds, T-3002 asks where an order is), each thread
+finished or parked, the inbox's rows oldest first with the order and the question, T-3001 approved and T-3009
+rejected as reviewer-anna, each with the order its refund touched beside the order on the row, the inbox empty after,
+the refunds file's rows, a note on the model, and the bill (a CallCounter on the desk: one classify call per ticket;
+the resumes call no model). The model decides each ticket's route, so the screen shows what it decided. With the
+break, resolve answers whichever row parked last instead of the one the reviewer named: approving T-3001 refunds
+DF-1009, and rejecting T-3009 declines DF-1001, the opposite of both decisions.
+"""
+
+from importlib.metadata import version
 from pathlib import Path
 import json
 import sqlite3
 import sys
+import time
 
 root = Path(__file__).resolve().parents[1] if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(root))
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(line_buffering=True)
 
 from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.types import Command
 
 import config
-from dataflow.ambient.inbox import list_parked, render_inbox, resolve
 from dataflow.ambient.watcher import AMBIENT_DB, watch
+from dataflow.envelope import DeskContext
 from dataflow.graphs.v4_hitl import build_v4_hitl
+from dataflow.graphs.v8_nightly import TICKETS_PATH
+from dataflow.patterns.meter import CallCounter, bill_line
 from dataflow.tools.refund import get_refunds_path, read_refunds
 
-tickets_path = root / "dataflow" / "data" / "tickets.jsonl"
-by_id = {}
-for line in tickets_path.read_text(encoding="utf-8").splitlines():
-    if not line.strip():
-        continue
-    row = json.loads(line)
-    by_id[row["ticket_id"]] = row
-
-drop = root / "dataflow" / "data" / "inbox_drop"
-drop.mkdir(parents=True, exist_ok=True)
+chat = config.get_chat_model()
+print("model", type(chat).__name__, getattr(chat, "model", None) or getattr(chat, "model_name", None))
+print("langchain-core", version("langchain-core"))
+print("langgraph", version("langgraph"))
 
 
-def write_ticket(ticket_id: str, source_id: str) -> Path:
-    src = by_id[source_id]
-    path = drop / (ticket_id + ".json")
-    path.write_text(
-        json.dumps(
-            {
-                "ticket_id": ticket_id,
-                "customer_id": src["customer_id"],
-                "text": src["text"],
-            }
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    return path
+# %%
+# TYPE THIS: list_parked and resolve. The signature and docstring are given; you type the rest.
+# The package's finished versions are in dataflow/ambient/inbox.py: _thread_ids_from_checkpointer and list_parked
+# (lines 10 to 48) and resolve (lines 51 to 75). This resolve also hands the actor to the run's context, which the
+# package's does not, so the refund row names the reviewer.
+def list_parked(checkpointer, graph):
+    """One row for every thread whose latest state waits on a person, oldest park first."""
+    thread_ids = []
+    for checkpoint in checkpointer.list(None):
+        thread_id = checkpoint.config["configurable"]["thread_id"]
+        if thread_id not in thread_ids:
+            thread_ids.append(thread_id)
+    rows = []
+    for thread_id in thread_ids:
+        snap = graph.get_state({"configurable": {"thread_id": thread_id}})
+        if snap.interrupts:
+            rows.append({"thread_id": thread_id, "ticket": snap.values.get("ticket") or "",
+                         "payload": snap.interrupts[0].value, "parked_at": str(snap.created_at or "")})
+    rows.sort(key=lambda row: (row["parked_at"], row["thread_id"]))
+    return rows
 
 
-def reset_drop() -> None:
-    for leftover in drop.glob("*.json"):
-        leftover.unlink()
+def resolve(graph, thread_id, answer, actor):
+    """Resume one thread with the reviewer's answer. Who answered travels with it."""
+    config = {"configurable": {"thread_id": thread_id}}
+    graph.invoke(Command(resume={"action": answer, "actor": actor}, update={"actor": actor}), config,
+                 context=DeskContext(user_id=actor))
+    values = graph.get_state(config).values
+    return {"thread_id": thread_id, "actor": values.get("actor"), "reply": values.get("reply"),
+            "refund": values.get("refund"), "decision": values.get("decision")}
 
 
-def open_desk(db_path: Path):
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path), check_same_thread=False)
-    saver = SqliteSaver(conn)
-    saver.setup()
-    graph = build_v4_hitl(checkpointer=saver)
-    return conn, saver, graph
+# BREAK: in resolve, change the config line to
+#     config = {"configurable": {"thread_id": list_parked(graph.checkpointer, graph)[-1]["thread_id"]}}
+# and run. resolve now answers the row that parked last, whatever thread id the reviewer named. Read the two resolve
+# lines: approving T-3001 touches DF-1009, rejecting T-3009 touches DF-1001. Put it back and run.
 
-
-print("model", config.chat_model_id())
-db_path = Path(AMBIENT_DB)
+# %%
+# Given: a clean SQLite file, refunds file and drop folder, three tickets as files, and the desk on SQLite.
+DROP = Path(AMBIENT_DB).parent / "inbox_drop"
+DROP.mkdir(parents=True, exist_ok=True)
+for leftover in DROP.glob("*.json"):
+    leftover.unlink()
 for extra in ("", "-wal", "-shm"):
-    leftover = Path(str(db_path) + extra)
-    if leftover.exists():
-        leftover.unlink()
-refunds_path = get_refunds_path()
-if refunds_path.exists():
-    refunds_path.unlink()
-print("sqlite", db_path.as_posix())
-print("refunds_path", refunds_path.as_posix())
+    Path(str(AMBIENT_DB) + extra).unlink(missing_ok=True)
+get_refunds_path().unlink(missing_ok=True)
+tickets = {}
+for line in Path(TICKETS_PATH).read_text(encoding="utf-8").splitlines():
+    if line.strip():
+        row = json.loads(line)
+        tickets[row["ticket_id"]] = row
+for ticket_id in ("T-3001", "T-3009", "T-3002"):
+    row = {key: tickets[ticket_id][key] for key in ("ticket_id", "customer_id", "text")}
+    (DROP / f"{ticket_id}.json").write_text(json.dumps(row) + "\n", encoding="utf-8")
+print("sqlite", Path(AMBIENT_DB).as_posix())
+print("refunds file", get_refunds_path().as_posix())
 
-conn, saver, graph = open_desk(db_path)
+meter = CallCounter()
+conn = sqlite3.connect(str(AMBIENT_DB), check_same_thread=False)
+saver = SqliteSaver(conn)
+saver.setup()
+desk = build_v4_hitl(checkpointer=saver, model=chat).with_config(callbacks=[meter])
+started = time.perf_counter()
+for row in watch(DROP, desk, once=True):
+    print("thread", row["thread_id"], "|", "parked" if row["parked"] else "finished")
 
-print("cell", 1)
-reset_drop()
-write_ticket("T-3001", "T-3001")
-write_ticket("T-3009", "T-3009")
-write_ticket("T-3002", "T-3002")
-watch(drop, graph, once=True)
-inbox = list_parked(saver, graph)
-print("inbox_rows", len(inbox))
-print(render_inbox(inbox))
+# %%
+inbox = list_parked(saver, desk)
+print("inbox rows", len(inbox))
 for row in inbox:
-    print("parked_thread", row.get("thread_id"))
-
-# %%
-print("cell", 2)
-approved = resolve(graph, "T-3001", "approve", actor="reviewer-anna")
-print("resolve_T-3001_reply", approved.get("reply"))
-print("resolve_T-3001_actor", approved.get("actor"))
-print("resolve_T-3001_refund", approved.get("refund"))
-rejected = resolve(graph, "T-3009", "reject", actor="reviewer-anna")
-print("resolve_T-3009_reply", rejected.get("reply"))
-print("resolve_T-3009_actor", rejected.get("actor"))
-print("resolve_T-3009_refund", rejected.get("refund"))
-print("refunds_rows")
+    print("   row", row["thread_id"], "| order", row["payload"].get("order_id"), "|", row["payload"].get("question"))
+on_row = {row["thread_id"]: row["payload"].get("order_id") for row in inbox}
+for thread_id, answer in (("T-3001", "approve"), ("T-3009", "reject")):
+    if thread_id not in on_row:
+        print("resolve", thread_id, "| not in the inbox: the model did not route it to a refund this run")
+        continue
+    done = resolve(desk, thread_id, answer, "reviewer-anna")
+    touched = (done["refund"] or {}).get("order_id")
+    print("resolve", thread_id, answer, "as", done["actor"], "| row's order", on_row[thread_id], "| refund touched", touched,
+          "| match", on_row[thread_id] == touched)
+    print("   reply:", done["reply"])
+seconds = round(time.perf_counter() - started, 1)
+print("inbox rows after", len(list_parked(saver, desk)))
+print("refunds file rows")
 for row in read_refunds():
-    print(row)
-inbox_after = list_parked(saver, graph)
-print("inbox_rows_after", len(inbox_after))
-print(render_inbox(inbox_after))
-
-# %%
-print("cell", 3)
-
-
-def resolve_most_recent(graph, checkpointer, answer):
-    """BUG: resumes whichever parked thread is newest, not the row the reviewer meant."""
-    rows = list_parked(checkpointer, graph)
-    newest = max(
-        rows,
-        key=lambda r: (str(r.get("parked_at") or ""), str(r.get("thread_id") or "")),
-    )
-    print("bug_picked_thread", newest.get("thread_id"))
-    return resolve(graph, newest["thread_id"], answer, actor="reviewer-anna")
-
-
-reset_drop()
-write_ticket("T-3001-b", "T-3001")
-write_ticket("T-3009-b", "T-3009")
-watch(drop, graph, once=True)
-crossed_inbox = list_parked(saver, graph)
-print("crossed_inbox_rows", len(crossed_inbox))
-print(render_inbox(crossed_inbox))
-if crossed_inbox:
-    intended = min(
-        crossed_inbox,
-        key=lambda r: (str(r.get("parked_at") or ""), str(r.get("thread_id") or "")),
-    )
-    print("reviewer_intended", intended.get("thread_id"))
-    before_rows = list(read_refunds())
-    crossed = resolve_most_recent(graph, saver, "approve")
-    print("actually_resumed", crossed.get("thread_id"))
-    print("crossed_reply", crossed.get("reply"))
-    print("crossed_refund", crossed.get("refund"))
-    after_rows = list(read_refunds())
-    print("refund_rows_after_crossed")
-    for row in after_rows:
-        print(row)
-    new_rows = after_rows[len(before_rows) :]
-    print("new_refund_row", new_rows[-1] if new_rows else None)
-    print("intended_equals_resumed", intended.get("thread_id") == crossed.get("thread_id"))
-print("every row carries its own thread id")
+    print("  ", row)
+conn.close()
+print("note the inbox and the resumes call no model; each ticket costs the desk's classify call on the model .env picks, and that model chose each route")
+print(bill_line({"calls": meter.calls, "tokens_in": meter.tokens_in, "tokens_out": meter.tokens_out, "seconds": seconds}))

@@ -83,10 +83,13 @@ dataflow/data/reports/*
 
 # Part 3 notes and rot capture. Created at run time, not committed.
 dataflow/context/notes.json
+dataflow/context/notes/
 dataflow/context/_last_rot.json
 
 # TechCorp password-reset audit. Created at run time, not committed.
 techcorp/data/audit.jsonl
+techcorp/data/run_audit.jsonl
+techcorp/data/traces/
 
 # Part 16 framework caches. Created at run time, not committed.
 .n8n/
@@ -102,6 +105,10 @@ chromadb/
 dataflow/data/faiss_index/
 dataflow/data/faiss_index_all/
 dataflow/data/faiss_index_rec*/
+# Lab 23.2 builds its own index here, so a broken student build never becomes the desk's index.
+dataflow/data/faiss_index_lab/
+# Lab 31.5 writes the student's own desk runs here; the committed runs beside it are the reference run.
+dataflow/guardrails/runs/last/
 
 # Lab 10.2 last-run mirror. Not the baseline.
 eval/last_run.md

@@ -6,7 +6,10 @@ from pathlib import Path
 
 KB = Path(__file__).resolve().parents[1] / "knowledge_base"
 WIKI = Path(__file__).resolve().parents[1] / "wiki"
+CONTEXT_DIR = Path(__file__).resolve().parent
+MAP_PATH = CONTEXT_DIR / "MAP.md"
 
+# The seed the repo ships in dataflow/context/MAP.md. Desks read the file, through load_map.
 MAP = """You are the DataFlow support desk.
 Role: answer customer tickets from this map.
 Scope: customer-facing support only. Never quote HR or competitive analysis to a customer.
@@ -25,6 +28,7 @@ orders.json | when the ticket names an order id such as DF-1001
 privacy_policy.txt | when the customer asks how their data is kept
 employee_handbook.txt | when the ticket is from HR, never for a customer
 competitive_analysis.txt | when a salesperson asks, never for a customer reply
+security.md | when the customer asks about passwords or account security
 """
 
 FAT_PREAMBLE = """You are the DataFlow support desk. Follow every policy below on every call.
@@ -53,5 +57,54 @@ def get_fat() -> str:
     return "\n\n".join(parts)
 
 
-def map_lines() -> list[str]:
-    return [ln for ln in MAP.splitlines() if " | " in ln]
+# The footer lines that say who owns the map. load_map leaves them out of what the desk sees.
+HEADER_KEYS = ("owner", "reviewed", "version")
+
+
+def _is_header(line: str) -> bool:
+    return any(line.startswith(key + ":") for key in HEADER_KEYS)
+
+
+def load_map(path: Path = MAP_PATH) -> str:
+    """The map the desk runs on: the text of dataflow/context/MAP.md, as you wrote it, without its owner lines."""
+    lines = [ln for ln in Path(path).read_text(encoding="utf-8").splitlines() if not _is_header(ln)]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines) + "\n"
+
+
+def map_header(path: Path = MAP_PATH) -> dict:
+    """The owner, reviewed and version lines of MAP.md, as a dict."""
+    header = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if _is_header(line):
+            key, _, value = line.partition(":")
+            header[key] = value.strip()
+    return header
+
+
+def check_map(text: str, require_owner: bool = False) -> list[str]:
+    """One problem per map entry a desk could not use: no bar, no when, or a file read_file cannot open.
+
+    require_owner also asks for an owner: line, which the raw file carries and load_map leaves out.
+    """
+    from dataflow.context.agent import _ALLOWED_NAMES
+
+    problems = []
+    if require_owner and not any(_is_header(ln) and ln.startswith("owner:") and ln[6:].strip() for ln in text.splitlines()):
+        problems.append("MAP.md: no owner line")
+    for line in text.split("Map:", 1)[-1].splitlines():
+        if not line.strip() or _is_header(line):
+            continue
+        name, bar, when = line.partition(" | ")
+        name = name.strip()
+        if not bar or "when" not in when.lower():
+            problems.append(line + ": needs a name, a bar and a when")
+        elif name not in _ALLOWED_NAMES or not _ALLOWED_NAMES[name].is_file():
+            problems.append(name + ": not readable")
+    return problems
+
+
+def map_lines(text: str | None = None) -> list[str]:
+    text = load_map() if text is None else text
+    return [ln for ln in text.splitlines() if " | " in ln]

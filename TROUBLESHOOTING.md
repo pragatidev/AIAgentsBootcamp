@@ -145,7 +145,23 @@ hosted call, so a cloud key with its model id set in `.env` still runs there. py
 test skips with `no local model`.
 
 Fix **(not tested here)**: install Ollama (on Windows, in PowerShell: `irm https://ollama.com/install.ps1 | iex`, or
-OllamaSetup.exe from ollama.com/download), make sure it is running, then `ollama pull qwen3:8b` (5.2 GB).
+OllamaSetup.exe from ollama.com/download), make sure it is running, then `ollama pull qwen3:8b` (5.2 GB). If you set `OLLAMA_BASE_URL` in the terminal yourself, for example `$env:OLLAMA_BASE_URL = "http://127.0.0.1:1"` in PowerShell to break a lab on purpose, that value wins over the line in `.env` (`config.py` reads `.env` only for names that are not set already), so undo it when you are done: `Remove-Item Env:OLLAMA_BASE_URL`, or open a new terminal.
+
+The Section 4 labs end on the same `httpx.ConnectError` line (caused on the test machine on 2026-10-31 with
+`OLLAMA_BASE_URL` pointed at a port where nothing runs, within a few seconds). `labs/05_03_init_chat_model.py` prints
+its model and message lines first. `labs/05_12_build_the_desk.py` prints its model and the graph's nodes first, and its
+very last line is `During task with name 'model' and id ...`, with the `httpx.ConnectError` line just above it.
+`labs/05_32_desk_behind_a_door.py` prints `ERROR:    Exception in ASGI application` and a traceback from the door
+first, then `smoke 3 reset_parked pass False | 500` and `smoke_passed 2/5` (health and the missing key need no model),
+then stops in the eval set on the same last lines as 05_12. Start Ollama and run the lab again.
+
+The Section 5 context labs end on the same `httpx.ConnectError` line too (caused on the test machine on 2026-11-02,
+the same way, in about four seconds each): `labs/03_02_context_rot.py`, `03_06_fat_vs_map.py`, `03_08_compaction.py`,
+`03_09_compare_compaction.py`, `03_11_notes_file.py`, `03_12_recover_from_notes.py`, `03_14_just_in_time_read.py`,
+`03_16_subagent_isolation.py`, `03_18_guard_the_window.py`, `03_20_budget_and_window_log.py` and
+`03_22_long_task.py`. Some print their settings first (03_02 its turns, the rule and the probe; 03_08 its three knobs;
+03_20 its budget, its window and the map's owner), then each stops at its first model call. `labs/03_03_measure_tokens.py`
+and `labs/03_05_map_file.py` call no model and run without Ollama.
 
 ### The model is not pulled
 
@@ -157,6 +173,12 @@ What it means: Ollama is running but does not have the model `config.py` asked f
 
 Fix **(not tested here)**: `ollama pull <the model named in the error>`, for example `ollama pull qwen3:8b`. Check
 what you have with `ollama list`.
+
+The Section 4 labs `labs/05_03_init_chat_model.py` and `labs/05_12_build_the_desk.py` stop on this error within a few
+seconds (caused on the test machine on 2026-10-31 with `OLLAMA_CHAT_MODEL` set to `qwen3:4b`, a tag not pulled there:
+`ollama._types.ResponseError: model 'qwen3:4b' not found (status code: 404)`). It is the last line of 05_03; in 05_12 it
+sits just above the last line, `During task with name 'model' and id ...`. Both print `qwen3:4b` as the model
+first, read from the model they built, so that line tells you which name `config.py` asked for.
 
 ### No `.env` file
 
@@ -527,7 +549,7 @@ of "The local model cannot be reached" above, printed by a different library.
 
 Fix **(not tested here)**: start Ollama as that entry says, then run the lab again. Fix **(tested)**: on the test
 machine, with an Ollama server answering at `OLLAMA_BASE_URL`, the same four labs ran to the end. To confirm,
-`ollama list` answers with a `NAME    ID    SIZE    MODIFIED` header.
+`ollama list` answers with a `NAME    ID    SIZE    MODIFIED` header. The Section 3 labs `labs/02_03_scratch_agent.py`, `labs/02_04_second_tool.py`, `labs/02_06_break_the_loop.py` and `labs/02_13_loop_as_a_class.py` call Ollama through the same SDK and end on the same last line (caused on the test machine on 2026-10-29, all four, with nothing answering at `OLLAMA_BASE_URL`); like the raw labs, they always call your local Ollama, so a cloud key does not help here.
 
 ### A raw lab ends in `openai.NotFoundError: Error code: 404`
 
@@ -551,7 +573,7 @@ or `qwen3:8b` when that line is not set.
 
 Fix **(tested for a wrong name)**: compare `OLLAMA_CHAT_MODEL` in `.env` with what `ollama list` shows; with it back on
 a model that was pulled, the labs ran. Fix **(not tested here)** for a model you never pulled: `ollama pull` and the
-model's name, for example `ollama pull qwen3:8b`.
+model's name, for example `ollama pull qwen3:8b`. The Section 3 labs `labs/02_03_scratch_agent.py`, `labs/02_04_second_tool.py`, `labs/02_06_break_the_loop.py` and `labs/02_13_loop_as_a_class.py` end on the same line within a few seconds (caused on the test machine on 2026-10-29, all four, with `OLLAMA_CHAT_MODEL` set to `qwen3:4b`).
 
 ### A hosted call says the account has no credit
 
@@ -652,3 +674,1033 @@ ERROR AIAgentsBootcamp/tests/test_foundation_llm.py - FileNotFoundError: Cann...
 What it means: the same mistake as pytest stops on 6 errors during collection. Since 2026-10-05 the repo's `conftest.py` keeps pytest out of the scripts in `labs/`, so the `06_01_04` line is gone, no lab calls your model, and the run stops in seconds. The `E   FileNotFoundError: Cannot find the AI Agents Bootcamp repo` line is still among the five.
 
 Fix **(tested)**: `cd AIAgentsBootcamp` and run `pytest -q` there.
+
+## The RAG labs (Sections 22 to 25, and 31.5)
+
+### `docker compose` cannot start Postgres (lab 23.4)
+
+Caused on the test machine on 2026-11-02 with Docker Desktop installed and not running, on
+`labs/08_02_04_pgvector.py`:
+
+```
+compose_returncode 1
+compose_said unable to get image 'pgvector/pgvector:pg16': error during connect: ... open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+BLOCKED ON DOCKER
+docker compose could not start Postgres (its last line is above); if Docker is not running, start Docker Desktop and run this lab again.
+```
+
+What it means: your width check ran (it needs no Docker), and then nothing answered on Docker's pipe, so compose
+could not even fetch the Postgres image. The lab stops cleanly with exit code 0. If the `docker` command itself is
+missing, the lab prints `BLOCKED ON DOCKER` and `docker is not installed or not on PATH`.
+
+Fix **(not tested here)**: start Docker Desktop, wait until it says it is running, and run the lab again. The first
+`docker compose up` downloads the `pgvector/pgvector:pg16` image, which takes a while once.
+
+### The pgvector lab prints `Collection not found` (lab 23.4)
+
+Caused on the test machine on 2026-11-12, on the first run of `labs/08_02_04_pgvector.py` against a new Postgres
+volume, with Docker Desktop running:
+
+```
+Collection not found
+Collection not found
+```
+
+What it means: not an error. The lab opens each of its two collections with "delete it first if it is there", and on
+a new database there is nothing to delete, so the library says so once per collection. The run carries on: the lines
+to read are the ones after it (`inserted 37`, the three hits, the desk's reply). On the second run the collections
+exist and the two lines are gone.
+
+Fix: none needed.
+
+### The json loader says `jq package not found` (lab 22.3)
+
+```
+JSONLoader_error ImportError: jq package not found, please install it with `pip install jq`
+```
+
+What it means: nothing is wrong. Caused on purpose by `labs/08_01_03_load_knowledge_base.py` (run on the test
+machine on 2026-11-02): LangChain's `JSONLoader` needs the `jq` package, which this course does not install, so the
+lab prints `jq_installed False` and loads the json files with its own `load_json`.
+
+Fix: none needed, and do not install `jq`: the lecture's run is the one without it. If you installed it, the lab
+prints `JSONLoader_loaded (jq is installed on this machine)` instead.
+
+### The embedder is not pulled
+
+```
+ollama._types.ResponseError: model 'nomic-embed-text:v1.5-not-pulled' not found (status code: 404)
+```
+
+What it means: Ollama is running, but it does not have the embedding model `config.py` asked for. Every RAG lab
+that builds or loads an index stops here. Caused on the test machine on 2026-11-02 on `labs/08_02_02_index_faiss.py`
+with `OLLAMA_EMBED_MODEL` set to a tag that machine had not pulled; the lab printed
+`embedder OllamaEmbeddings nomic-embed-text:v1.5-not-pulled` first, read off the embedder it built, so that line
+names the model it asked for.
+
+Fix **(not tested here)**: `ollama pull nomic-embed-text` (274 MB), and if you set `OLLAMA_EMBED_MODEL` yourself,
+remove it so the default is used.
+
+### A lab prints `rebuilding_index` or `refreshed_index`
+
+```
+rebuilding_index customer the index on disk has no index_meta.json, so nothing says what built it
+```
+
+What it means: not an error. The desk's indexes under `dataflow/data/` carry `index_meta.json`, which says which
+folders and which embedder built them and what every file's contents were. When there is no index yet, or it came
+from other folders or another embedder, or from before 2026-11-02 (no `index_meta.json`), the lab rebuilds it once and
+says why; when a knowledge base file changed, it re-embeds only that file and prints `refreshed_index` with the file.
+Caused on the test machine on 2026-11-02 on `labs/08_02_02_index_faiss.py` after deleting the customer index's
+`index_meta.json`; the rebuild took about half a minute there.
+
+Fix: none needed. Never copy an index folder from someone else's machine: loading one unpickles it.
+
+### An index build stops on `tokenize ... (status code: 400)`
+
+```
+ollama._types.ResponseError: Post "http://127.0.0.1:49313/tokenize": dial tcp 127.0.0.1:49313: connectex: No connection could be made because the target machine actively refused it. (status code: 400)
+```
+
+What it means: Ollama's own embedding worker stopped answering while the index was being built (the port in the line
+is Ollama's internal one, not yours). Caused once on the test machine on 2026-11-02, on the first run of
+`labs/08_04_06_portfolio_knowledge_desk.py`, while Ollama was loading the chat model beside the embedder.
+
+Fix **(tested)**: run the lab again. An index is saved only when its build finishes, so nothing half-built is left;
+on the test machine the second run built it.
+
+## The MCP labs (Section 28)
+
+### A stdio MCP lab says `Connection closed` and `No module named 'dataflow'` (lab 28.7)
+
+```
+D:\...\.venv\Scripts\python.exe: Error while finding module specification for 'dataflow.mcp.server' (ModuleNotFoundError: No module named 'dataflow')
+client_error MCPError Connection closed
+```
+
+What it means: the client started the server, and the server could not import the course's own code. A stdio
+server is a child process that sees only a short list of your environment (on Windows PATH, SYSTEMROOT, TEMP and a
+few more; elsewhere HOME, PATH, SHELL and a few more), not your PYTHONPATH and not your `.env`, and a host starts it
+from its own folder, not from the repo. Caused on the test machine on 2026-11-13 by deleting the
+`server["env"] = stdio_env()` line in `labs/13_01_04_mcp_client.py`, whose config starts the server from the temp
+folder; the client gave up after 0.1 seconds.
+
+Fix **(tested)**: give the server its environment in the config, the way `dataflow/mcp/client.py` does with
+`"env": stdio_env()` (it carries PYTHONPATH), or a `"cwd"` at the repo root. A server you add to a host such as
+Claude Desktop needs the same two keys.
+
+### `ValueError: MCP target 'dataflow/mcp/server.py' is not a valid URL` (lab 28.8)
+
+```
+ValueError: MCP target 'dataflow/mcp/server.py' is not a valid URL. To run a local MCP server over stdio, ask for it explicitly with `Path('server.py')`, a `fastmcp` transport, or an `MCPConfig`
+```
+
+What it means: `MCPAdapter` reads a string target as a URL and accepts only http and https, so that a string from a
+config file or from a model can never quietly start a program on your machine. Caused on the test machine on
+2026-11-13 by passing `"dataflow/mcp/server.py"` to `mcp_tools` in `labs/13_01_06_mcpadapter.py`.
+
+Fix **(tested)**: pass the config dict from `load_config()` (or a `ClientGroup`, lab 28.9). A `Path` also works for
+a server file that runs on its own.
+
+### `git status` lists `dataflow/mcp/runs/server.pid` after an MCP lab
+
+What it means: the DataFlow server writes its process id there when it starts and removes the file when it exits.
+The file stays when the server is killed instead. FastMCP keeps a stdio server running after the client leaves, so
+it can be reused (`keep_alive`, on by default), and when your Python ends, the MCP library ends that server with a
+hard kill, which leaves the file. Caused on the test machine on 2026-11-13 by a first draft of
+`labs/13_01_04_mcp_client.py` with `keep_alive` left on.
+
+Fix **(tested)**: delete the file; every MCP lab also deletes it at the end. A lab that should stop its server when
+the call is done sets `"keep_alive": False` in the server's config, as lab 28.7 does, or closes the client the way
+`close_mcp()` in `dataflow/mcp/bind.py` does.
+
+### `LangChainBetaWarning: langchain.mcp is in beta` (labs 28.8 and 28.9)
+
+```
+LangChainBetaWarning: `langchain.mcp` is in beta. It is actively being worked on, so the API may change.
+```
+
+What it means: not an error. `MCPAdapter` arrived in LangChain 1.4 as a beta, and LangChain says so once per run.
+The course pins the version its labs ran on (`constraints.txt`), so the lab you run is the one on screen.
+
+Fix: none needed.
+
+### `RuntimeError: Client failed to connect: fileno` from an MCP lab
+
+```
+io.UnsupportedOperation: fileno
+RuntimeError: Client failed to connect: fileno
+```
+
+What it means: a stdio client hands the server its own stderr, and that has to be a real file handle. A Jupyter
+kernel does not have one, which is why the stdio MCP labs carry a `no-twin` line and run from the terminal. Caused on
+the test machine on 2026-11-13 under pytest's `capsys`, which replaces stderr the same way.
+
+Fix **(tested)**: run the lab from the terminal, `python labs/<lab>.py`. In a test, use `capfd` instead of `capsys`.
+
+## The LangGraph labs (Sections 9 to 11)
+
+### `ValueError: Found edge ending at unknown node` (lab 10.3)
+
+```
+ValueError: Found edge ending at unknown node `replly`
+```
+
+What it means: an `add_edge` names a node that no `add_node` added, usually a typo. `compile()` checks that every
+edge starts and ends at a node it knows, and stops before anything runs. Caused on the test machine on 2026-11-13 by
+writing `builder.add_edge("lookup", "replly")` in `labs/06_01_03_build_triage_graph.py`.
+
+Fix **(tested)**: spell the node the way its `add_node` names it. `print(list(graph.get_graph().nodes))` on a graph
+that compiles lists the names. Note what compile does not check: delete the edge from the last node to `END` and the
+graph still compiles and runs, and the drawing still shows the run ending, because a node with no way out simply ends
+the run on this version (same lab, langgraph 1.2.11).
+
+### `httpx.ConnectError` from a node test that was meant to need no model (lab 10.4)
+
+```
+FAIL test_classify_alone httpx.ConnectError: [WinError 10061] No connection could be made because the target machine actively refused it
+```
+
+What it means: the test called `classify` without `model=`, so `classify` asked `config` for the real model, and
+nothing was listening on the model's port. Caused on
+the test machine on 2026-11-13 by deleting `, model=FakeChatModel(route="policy")` from `test_classify_alone` in
+`labs/06_01_04_invoke_and_test.py`, with `OLLAMA_BASE_URL` pointed at a closed port.
+
+Fix **(tested)**: pass the scripted model, `classify(state, model=FakeChatModel(route="policy"))`. A node test that
+needs a model always gets it injected, which is how it runs on a laptop with Ollama off and in CI. If the error comes
+from a lab that should call your model, start Ollama (`ollama serve`, or the Ollama app).
+
+### `KeyError` with a route name, raised during task `classify` (lab 11.2)
+
+```
+KeyError: 'billing'
+During task with name 'classify' and id '...'
+```
+
+What it means: the routing function of an `add_conditional_edges` returned a label that its path map does not have.
+`compile()` cannot know what your function will return, so the graph compiles and fails on the first ticket that
+takes that label. Caused on the test machine on 2026-11-13 by making `route_after_classify` in
+`labs/06_02_02_route_three_ways.py` return `"billing"`.
+
+Fix **(tested)**: add the label to the path map, or end the router with a safe default that is in the map (the lab's
+router sends any unknown label to `escalate`). Typing the router's return as `Literal[...]` lists the labels for the
+reader and for the drawing.
+
+### A tool cycle ends on a `tool` message with no answer (lab 11.4)
+
+```
+2 tool lookup_order {"found": true, "order_id": "DF-1002", ...}
+message_count 3
+last_is_answer False
+```
+
+What it means: the edge from the tools node back to the model node is missing, so the tool runs and the run ends
+there, with nobody to read the result. No error is raised, and the drawing shows `tools --> __end__`. Caused on the
+test machine on 2026-11-13 by deleting `builder.add_edge("tools", "agent")` in `labs/06_02_04_tool_cycle.py`.
+
+Fix **(tested)**: put the edge back, `builder.add_edge("tools", "agent")`. If instead the run never ends and stops on
+`GraphRecursionError: Recursion limit of 10 reached`, the model keeps calling a tool; that is the cap doing its job.
+
+### The drawing shows `classify --> __end__` and the desks stand alone, yet the ticket still reaches a desk (lab 11.6)
+
+```
+	__start__ --> classify;
+	classify --> __end__;
+```
+
+What it means: the node routes with `Command(goto=...)`, and nothing declares where it can go. A `Command` road is not
+an edge you drew, so the drawing knows it only from the node's return type, `Command[Literal["orders_desk", ...]]`,
+or from `destinations=` on `add_node`. Without either, the run still follows `goto` (the ticket in the capture
+reached `orders_desk`), but the drawing shows none of the roads. Caused on the test machine on 2026-11-13 by changing
+the return type of `classify_command` in `labs/06_02_06_command_vs_edge.py` to a plain `-> Command`.
+
+Fix **(tested)**: declare the roads, in the return type as the lab does, or as
+`add_node("classify", classify_command, destinations=("orders_desk", "policy_desk", "escalate_desk"))` as
+`dataflow/graphs/v2_command.py` does. The drawing then shows three dotted roads out of `classify`.
+
+## The LangGraph streaming labs (Section 15)
+
+### `ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id` on a resume stream (lab 15.4)
+
+```
+run approve
+ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id, checkpoint_ns, checkpoint_id
+```
+
+What it means: the graph has a checkpointer, so every run needs a thread, and the resume stream was opened with no
+config. The traceback points into the code that reads the stream (`for part in stream`), not the line that opened
+it, because a stream starts only when it is read. Caused on the test machine on 2026-11-13 by deleting
+`refund_thread, ` from the resume line of `full_run` in `labs/06_06_06_full_run.py`.
+
+Fix **(tested)**: pass the same config the refund parked on, `graph.stream(Command(resume="approve"), refund_thread,
+...)`. A config with a different `thread_id` does not raise: it starts a fresh run on that thread with no ticket,
+and the approval is lost (lab 14.3).
+
+### A parked run is shown as finished, with `reply None` (lab 15.3)
+
+```
+output_keys ['route', 'ticket']
+interrupted False
+done route refund reply None
+status done
+refunds_rows 0
+thread_next ('refund',)
+```
+
+What it means: the code read `stream.output` without first asking `stream.interrupted`. On a parked run `output`
+is the state so far (a route and no reply), so it looks like a finished run with no answer, while the thread is
+still waiting at `refund`. Caused on the test machine on 2026-11-13 by changing `parked = stream.interrupted` to
+`parked = False` in `labs/06_06_03_stream_events.py`.
+
+Fix **(tested)**: check `stream.interrupted` before you read `output`; when it is True, show `stream.interrupts`
+and wait for the person, then resume with `Command(resume=...)` on the same thread.
+
+### A stream shows no tokens, only `values keys [...]` lines (lab 15.2)
+
+```
+values keys ['last_ticket', 'messages', 'ticket', 'turns']
+node read_pref wrote []
+node classify wrote ['route']
+values keys ['last_ticket', 'messages', 'route', 'ticket', 'turns']
+```
+
+What it means: the stream was asked for `values` instead of `messages`. `values` sends the whole state after each
+step that changed it; the model's tokens only come on `messages`. Nothing is wrong with the model. Caused on the
+test machine on 2026-11-13 by changing `"messages"` to `"values"` in `watch` in `labs/06_06_02_stream.py`.
+
+Fix **(tested)**: put `"messages"` in `stream_mode`, `stream_mode=["updates", "messages", "custom"]`.
+
+### A streamed tool cycle prints no tool-call pieces, and `same_call False` (lab 15.2, second file)
+
+```
+pieces 0 text_tokens 0 quiet_chunks 0
+call_from_pieces []
+same_call False
+```
+
+What it means: the stream has no `messages` lane, so no chunk of the model's output arrives while it works; the
+call is seen only in the agent's update once the step is over. Caused on the test machine on 2026-11-13 by
+deleting `"messages"` from `stream_mode` in `labs/06_06_07_stream_the_tool_cycle.py`.
+
+Fix **(tested)**: `stream_mode=["messages", "updates"]`. With qwen3:8b on Ollama the call then arrives as one
+piece with the whole arguments; a provider that streams arguments sends the id and name first and the rest in pieces. Act on
+the finished call either way.
+
+## The MCP labs (Section 29)
+
+### `ToolError: Unknown tool: 'refund'` over HTTP, though the server has a refund (lab 29.4)
+
+```
+read_only_clerk refund_refused ToolError Unknown tool: 'refund'
+wire status 200
+wire isError True
+```
+
+What it means: your token does not carry the scope the tool needs. On FastMCP 4.0.3 a tool whose scope the token
+lacks is hidden: it is missing from the tool list and a call to it is answered as an unknown tool, with HTTP status
+200 and `isError` true, not with a 403. The same rule hides a scoped tool from every client that has no token at all,
+which is why the scopes live on the HTTP build only (`build_http_server` in `dataflow/mcp/http.py`); put
+`require_scopes` on the stdio server and the refund disappears from the Section 28 labs. A scope required by the
+whole server (`JWTVerifier(required_scopes=...)`) is different: a token without it is refused with 401
+`invalid_token`, again not 403. Caused on the test machine on 2026-11-13 by lab 29.4's read-only clerk, and by a probe
+with `required_scopes=["orders:read"]` and a token carrying only `orders:refund`.
+
+Fix **(tested)**: mint the token with the scope the tool needs (`TOOL_SCOPES` names them), as the refund clerk's
+token in lab 29.4 does.
+
+### `MCPError: Server returned an error response` when a client connects with a token (lab 29.3)
+
+```
+other_service refused MCPError Server returned an error response
+```
+
+What it means: the server refused the token, and the reason is only in the server's own log, printed on stderr in a
+box: `Bearer token rejected for client agent-desk: audience mismatch (got 'https://billing.dataflow.test/mcp',
+expected 'http://127.0.0.1:50859/mcp')`. The audience a token names must be this server's full URL, port and `/mcp`
+included. Caused on the test machine on 2026-11-13 by lab 29.3's token minted for the billing service.
+
+Fix **(tested)**: mint the token with `audience=url`, where `url` is the address the server was started on
+(`url_for(port)` in `dataflow/mcp/http.py`), as lab 29.3's second token does. If the log says the issuer or the
+signature is wrong instead, the token came from a different key pair or issuer than the one `build_auth` was given.
+
+### `httpx.ConnectError: [WinError 10061] ... actively refused it` just after starting an HTTP lab server
+
+What it means: nothing listens on the address you called. `start_http(server)` with no port picks a free port of its
+own, so a URL or a token audience you built from another port points at nothing. Caused on the test machine on
+2026-11-13 by a probe that built its token audience from `free_port()` and then started the server without passing
+that port.
+
+Fix **(tested)**: pick the port once and pass it everywhere: `port = free_port()`, `url = url_for(port)`, the token's
+audience, and `start_http(server, port)`, the order labs 29.3, 29.4 and 29.9 use.
+
+### `400` with error `-32020`, `mcp-name header does not match the request body's 'name' parameter` (lab 29.2)
+
+What it means: over Streamable HTTP the `Mcp-Method` and `Mcp-Name` headers must say what the body says, so a gateway
+can route on them; the server refuses a request whose header disagrees. Caused on the test machine on 2026-11-13 by
+lab 29.2's BREAK, `Mcp-Name` fixed to `lookup_order` while the body called `refund`. A missing `Mcp-Name` on a
+`tools/call` is refused the same way.
+
+Fix **(tested)**: build the headers from the body, as `mcp_headers` in `dataflow/mcp/http.py` does. A FastMCP or
+`httpx`-based MCP client does this for you; it matters when you write requests by hand or put a proxy in front.
+
+### `tests/test_lab_13_03_07.py` fails with `changed since it was approved` after you edit a tool
+
+```
+AssertionError: assert ['dataflow.lookup_order changed since it was approved'] == []
+```
+
+What it means: the allowlist is doing its job. `dataflow/mcp/allowlist.json` pins each tool of the dataflow and kb
+servers by the SHA-256 of its name, description and input schema, and you changed one of the three in
+`dataflow/mcp/server.py` or `dataflow/mcp/kb_server.py`. Caused on the test machine on 2026-11-13 by lab 29.7's
+updated `lookup_order`, whose description gained one sentence.
+
+Fix **(tested)**: read the new description first. Then pin it again from the repo root:
+
+```
+python -c "import json; from dataflow.mcp.allowlist import ALLOWLIST_PATH, approve, load_allowlist; from dataflow.mcp.bind import bind_mcp_tools, close_mcp; from dataflow.mcp.server import mcp; a = approve(load_allowlist(), 'dataflow', bind_mcp_tools(mcp)); ALLOWLIST_PATH.write_text(json.dumps(a, indent=2) + chr(10), encoding='utf-8'); close_mcp()"
+```
+
+### A `traceparent` you sent arrives as `None` in your own middleware (lab 29.9)
+
+What it means: on FastMCP 4.0.3 `context.message.meta` (the tool call's `_meta`) is `None` inside `on_call_tool`
+even when the client sent `meta={"traceparent": ...}`; the whole `_meta`, protocol keys included, is on the request
+context instead. Caused on the test machine on 2026-11-13 by a probe middleware that read `context.message.meta` while its
+client sent a traceparent.
+
+Fix **(tested)**: read `context.fastmcp_context.request_context.meta`, as `request_meta()` in `dataflow/mcp/audit.py`
+does.
+
+## The LangGraph labs (Sections 12 and 13)
+
+### `InvalidUpdateError: At key 'log': Can receive only one value per step` (lab 12.4)
+
+```
+langgraph.errors.InvalidUpdateError: At key 'log': Can receive only one value per step. Use an Annotated key to handle multiple values.
+For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE
+```
+
+What it means: two nodes ran in the same step and both wrote the key named in the message, and that key has no
+reducer, so it keeps one value and LangGraph will not pick which one. The traceback ends in
+`langgraph/channels/last_value.py`: the key's channel is a `LastValue`. Caused on the test machine on 2026-11-13 by
+changing `log: Annotated[list[str], operator.add]` to `log: list[str]` in `labs/06_03_04_plant_a_collision.py`.
+
+Fix **(tested)**: give the key a reducer that says how two writes combine, `log: Annotated[list[str], operator.add]`,
+and have each node return a list (`{"log": ["policy read"]}`). For a message list the reducer is `add_messages`.
+`type(graph.channels["log"]).__name__` prints `BinaryOperatorAggregate` once the reducer is on.
+
+### The conversation stays at one message, turn after turn (lab 12.3)
+
+```
+  count 1 newest human
+  count 1 newest ai
+  count 1 newest ai note
+...
+thread_count 1
+```
+
+What it means: no error is raised, but each write replaces the whole list. The `messages` key has no reducer, so the
+agent's answer wipes the question, the note wipes the answer, and turn two wipes turn one. Caused on the test machine
+on 2026-11-13 by changing `messages: Annotated[list, add_messages]` to `messages: list` in
+`labs/06_03_03_add_messages_on_the_thread.py`.
+
+Fix **(tested)**: `messages: Annotated[list, add_messages]`. Each node then returns only its new message and the
+count grows 1, 2, 3, then 4, 5, 6 on turn two of the same thread.
+
+### A resumed thread comes back empty: `saved turns None`, `rows_in_file 0`, `turns 1` (lab 13.2)
+
+```
+process 56884 saved turns None reply None
+rows_in_file 0
+turn 2 turns 1 reply ...
+```
+
+What it means: the second process asked the checkpointer for a thread id that has nothing saved under it, so it
+started a new conversation. Nothing fails, and the reply can still look fine, because a follow-up ticket often names
+its own order; the proof is `turns 1`. Caused on the test machine on 2026-11-13 by changing `thread = THREAD` in
+`resume` to `{"configurable": {"thread_id": "lab-13-2-other"}}` in `labs/06_04_03_sqlite_kill_and_resume.py`, after
+`--start` had saved turn one under `lab-13-2`.
+
+Fix **(tested)**: resume with the exact thread id the first process used, on the same database file (the lab prints
+the file on its `db` line, and `DATAFLOW_CHECKPOINTS_PATH` moves it). `SELECT COUNT(*) FROM checkpoints WHERE
+thread_id = ?` on that file shows whether anything is saved for an id.
+
+### A preference written on one thread is missing on the customer's next thread (lab 13.3)
+
+```
+thread lab-13-3-b customer C-2001 ticket Where is order DF-1001?
+   read_pref {'preference': None}
+   store ('customers', 'lab-13-3-a') preferences {'channel': 'email', 'stated': True}
+```
+
+What it means: the fact was written, but onto a shelf named after the thread, so only that thread would ever find it.
+The store line shows the namespace the item really sits under. Caused on the test machine on 2026-11-13 by making
+`owner` return `("customers", get_config()["configurable"]["thread_id"])` in `labs/06_04_05_store_facts.py`.
+
+Fix **(tested)**: namespace a fact by its owner, `("customers", runtime.context.customer_id)`, and pass the customer
+in the run's context, `context=DeskContext(customer_id="C-2001")`. Thread B then reads `{'channel': 'email', ...}`.
+If a `search` seems to lose items, check its `limit`: it returns 10 unless you ask for more, and says nothing about
+the rest (the same lab prints 10 of 12, then 12 with `limit=20`).
+
+### A fork's reply is just the text you wrote, and the node you wanted never ran again (lab 13.5)
+
+```
+forked_from 1f1df790-5ebd-66b7-8006-7bd64d43a507 next ()
+...
+fork_reply The return window is 30 days and the lamp qualifies.
+```
+
+What it means: the fork started from a save point after the node had already run (`next ()`, the finished run), so
+`update_state` wrote your value onto a finished notebook and `invoke(None, fork_config)` had nothing left to run.
+Caused on the test machine on 2026-11-13 by changing the `before = ...` line of `fork_before` to
+`before = history[0]` in `labs/06_06_05_fork.py`.
+
+Fix **(tested)**: fork from the save point whose `next` is the node you want to run again,
+`next(s for s in history if s.next == ("speak",))`. The fork's reply is then the model's new answer, and every old
+save point reads back as it was. Replaying a point before a node that pauses runs the pause again: on the refund
+desk the replay parks with the same question and the ledger keeps one row.
+
+## The LangGraph human-in-the-loop labs (Section 14)
+
+### A refund row is written while the run is still parked, and one approve leaves three rows (lab 14.2)
+
+```
+rows_while_parked 1
+reviewer answers approve
+refund_row {'refunded': True, 'order_id': 'DF-1001', 'amount': 49.0, 'reason': 'written before anyone approved'}
+refund_row {'refunded': True, 'order_id': 'DF-1001', 'amount': 49.0, 'reason': 'written before anyone approved'}
+refund_row {'refunded': True, 'order_id': 'DF-1001', 'amount': 49.0, 'reason': 'reviewer approved'}
+refunds_rows 3
+```
+
+What it means: a write sits above `interrupt()` in the node. It runs before anyone answered, and because the node
+starts again from its first line when the reviewer answers, it runs a second time on resume, then the approved write
+runs too. Nothing raises. Caused on the test machine on 2026-11-13 by adding one `issue_refund.invoke(...)` line just
+above `decision = interrupt(payload)` in `refund_node` in `labs/06_05_02_park_the_refund.py`.
+
+Fix **(tested)**: every write goes below `interrupt()`. Above it, keep only work that is safe to repeat, such as a
+lookup or a policy search.
+
+### The reviewer approved, no refund was written, and the thread still waits at `('refund',)` (lab 14.3)
+
+```
+answer approve on lab-14-3-aprove
+reply looked up none. I could not find that order (no order id in the ticket).
+parked_again False
+rows_written 0
+...
+final lab-14-3-approve next ('refund',)
+```
+
+What it means: the answer was sent to a thread id that never ran. LangGraph does not check a thread id against
+anything, so a new id is a new conversation: the run started fresh with no ticket, and the classifier sent the empty
+ticket somewhere (here the lookup desk). The approval never reached the parked thread. Caused on the test machine on
+2026-11-13 by changing `"lab-14-3-approve"` to `"lab-14-3-aprove"` in the approve `answer(...)` line of
+`labs/06_05_03_resume_approve_reject.py`.
+
+Fix **(tested)**: resume with exactly the thread id the run parked on. Before you resume, `graph.get_state(config).next`
+on that config should show `('refund',)`.
+
+### The refund is paid at the old amount while the state shows the edited one (lab 14.4)
+
+```
+state_after lab-14-4-state next () refund_amount 20.0
+reply Refund issued for order DF-1001. Amount: 49.0.
+checkpoints lab-14-4-state ['input', 'loop', 'loop', 'loop', 'update']
+```
+
+What it means: `update_state` ran after the resume, when the refund was already written. It still succeeds: it adds a
+new checkpoint (the `update` at the end of the list) with the new amount, and changes nothing already paid. Caused on
+the test machine on 2026-11-13 by moving the `graph.update_state(...)` line below the `resume_with(...)` line in
+`edit_the_state` in `labs/06_05_04_edit_state_before_resume.py`.
+
+Fix **(tested)**: edit while the thread is parked (`next` is `('refund',)`), then resume. Or put the new amount in
+the resume value itself, `{"decision": "approve", "amount": 20.0, "actor": ...}`.
+
+### `FAIL test_refund_always_parks looked up DF-1001. ...` (lab 14.5)
+
+```
+PASS test_lookup_never_parks
+FAIL test_refund_always_parks looked up DF-1001. Order DF-1001 is delivered. Item: desk lamp.
+PASS test_refund_road_alone
+```
+
+What it means: the classifier sent a refund ticket to the lookup desk, so the run never reached the pause, and the
+test printed the reply the lookup desk wrote. Caused on the test machine on 2026-11-13 by changing `route="refund"` to
+`route="lookup"` in `test_refund_always_parks` in `labs/06_05_06_policy_lookup_free_refund_parks.py`, the way a
+classifier with a broken prompt would.
+
+Fix **(tested)**: when this test fails on a real change, the fault is in the classifier or its prompt, not in the
+pause: the refund node never ran.
+
+## The LangGraph Studio and trace labs (Section 18)
+
+### `UnprocessableEntityError: Invalid assistant: 'desks'` from the Agent Server (lab 18.2)
+
+```
+langgraph_sdk.errors.UnprocessableEntityError: Invalid assistant: 'desks'. Must be either:
+- A valid assistant UUID, or
+- One of the registered graphs: desk, team, nightly, replay
+```
+
+What it means: the client asked the server to run a graph id that `langgraph.json` does not name. The server answers
+with status 422 and lists the graph ids it does serve. The server started and listed its assistants; the thread was
+created; the run call is what was refused, so nothing ran and no refund was written. Caused on the test machine on
+2026-11-13 by changing `GRAPH_ID = "desk"` to `GRAPH_ID = "desks"` in `labs/06_10_02_studio.py` (langgraph-api 0.10.3,
+langgraph-sdk 0.4.14).
+
+Fix **(tested)**: use one of the ids the message lists, which are the keys under `"graphs"` in `langgraph.json`
+(`GRAPH_ID = "desk"` for the refund desk). To serve a new graph, add a `"name": "./path/file.py:variable"` line there and
+start the server again.
+
+### `RuntimeError: port 2186 is already in use` when lab 18.2 starts its server (lab 18.2)
+
+```
+RuntimeError: port 2186 is already in use; stop what holds it, or set DATAFLOW_DEV_PORT to a free port
+```
+
+What it means: something already listens on the port the lab wants, most often a `langgraph dev` you started yourself
+in another terminal for Studio (the lab uses 2024 unless `DATAFLOW_DEV_PORT` says otherwise). The lab refuses to start
+a second server on the same port and never stops a process it did not start. Caused on the test machine on 2026-11-13
+by running the lab while another `langgraph dev` already served port 2186.
+
+Fix **(tested)**: stop the other server (Ctrl+C in its terminal), or run the lab on another port with
+`DATAFLOW_DEV_PORT`, for example `set DATAFLOW_DEV_PORT=2186` in the Windows command prompt or
+`export DATAFLOW_DEV_PORT=2186` on macOS and Linux. The lab stops its own server when it ends, even when a call inside
+it fails.
+
+### The refund is paid but the trace stops at the pause: no `issue_refund` in the waterfall (lab 18.5)
+
+```
+    chain refund 10.46ms FAIL GraphInterrupt
+      tool search_policy 8.19ms ok
+tools ['search_policy']
+```
+
+What it means: no error is raised. The tracer was in the config of the first call, the one that parked the refund,
+and not in the config of the resume, so the second half of the run (the reviewer's answer, the refund written) left no
+record. `FAIL GraphInterrupt` on the parked refund node is the pause itself, not a failure. Caused on the test machine
+on 2026-11-13 by passing `{"configurable": {"thread_id": thread_id}}` without `"callbacks"` to the resume in
+`labs/06_10_05_wire_the_tracer.py`.
+
+Fix **(tested)**: build the config once, with the thread id and the callbacks, and pass the same config to the first
+call and to every resume. The waterfall then shows two `LangGraph` spans, the second with `search_policy` and
+`issue_refund`.
+
+## The LangGraph parallel and durable labs (Sections 16 and 17)
+
+### `InvalidUpdateError: At key 'scores'` after every copy has already run (lab 16.4)
+
+```
+langgraph.errors.InvalidUpdateError: At key 'scores': Can receive only one value per step. Use an Annotated key to handle multiple values.
+For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE
+```
+
+What it means: the copies a `Send` fan starts all run in one superstep, and their writes are applied together when
+that step ends (`langgraph/pregel/_loop.py` line 692, `after_tick`). The key they write has no reducer, so it keeps
+one value and refuses ten. The error comes only after every copy has called the model: in the capture the whole
+run took 34.8 seconds, ten real calls among them, and kept none of their scores. Caused on the test machine on 2026-11-13 by changing
+`scores: Annotated[list, operator.add]` to `scores: list` in `labs/06_07_04_map_reduce_resumes.py`. The same error,
+at key `'results'` and after only two lookups, comes from `results: list` in `labs/06_07_02_two_lookups_in_parallel.py`.
+
+Fix **(tested)**: give the key the reducer, `scores: Annotated[list, operator.add]`, and have each copy return a
+one-item list (`{"scores": [row]}`). If the error instead says `Channel 'scores' already exists with a different
+type`, a node in the graph is type-hinted with another notebook class that has the reducer: type the node on your own
+state class, as the lab's `rank` does.
+
+### The desk still pauses, but the subgraph's notebook is `None` and the room runs again on resume (lab 16.6)
+
+```
+desk next ('billing',) question Approve this adjustment of 22.0 on order DF-1010?
+inner_state None inner next None
+resume with approve
+   billing fetch_invoice
+   billing decide_adjustment
+   billing approve_adjustment
+```
+
+What it means: the billing room was compiled with `checkpointer=False`, so nothing inside it is saved. The desk
+still pauses on the room's `interrupt()` and the answer still arrives, but the room has no save point to come back
+to, so it runs from its first node again and asks the model again before it reaches the approval. If the model
+reads the ticket differently the second time, the answer you gave may never be used. Caused on the test machine on
+2026-11-13 by changing `SUBGRAPH_CHECKPOINTER = None` to `SUBGRAPH_CHECKPOINTER = False` in
+`labs/06_07_06_billing_subgraph.py`.
+
+Fix **(tested)**: compile a room that can pause with `checkpointer=None` (the default: saved inside the one call)
+or `True` (its own history on the thread). With `None` the inner notebook reads `['adjustment', 'invoice', 'ticket']`
+while parked and the resume runs only `approve_adjustment`. Keep `False` for rooms that never pause.
+
+### Every retry spent on an order id that can never pass (lab 17.2)
+
+```
+typo update from __error_handler__carrier_check
+   typo attempt 1 rejected DF-10
+   typo attempt 2 rejected DF-10
+   typo attempt 3 rejected DF-10
+typo carrier {'found': False, 'reason': 'carrier rejected the order id', 'error': 'CarrierRejected'} ...
+```
+
+What it means: the retry policy retries every error, and the carrier's rejection of a bad id is a `ValueError` that
+fails the same way on every call, so three attempts and their backoff waits buy nothing. The update coming from
+`__error_handler__carrier_check` means the handler, not the node, wrote the carrier's result. Caused on the test
+machine on 2026-11-13 by changing `retry_on=CarrierTimeout` to `retry_on=Exception` in
+`labs/06_08_02_retry_and_error_handler.py`.
+
+Fix **(tested)**: retry only the world's failures, `retry_on=CarrierTimeout` (or leave `retry_on` out: LangGraph's
+default list retries a `ConnectionError` and not a `ValueError`). The bad id then takes one attempt, and the error
+handler still writes the typed miss.
+
+### A receipt written twice after a crash and a resume (lab 17.3)
+
+```
+receipts_after_crash 1 next ('send_receipt',) carrier_calls 3
+receipts_after_resume 2 carrier_calls 3
+task_remembered False
+```
+
+What it means: on resume a crashed node runs again from its first line. The receipt was written by a plain function
+inside the node, so nothing remembered it, and the second run wrote it again. Caused on the test machine on
+2026-11-13 by changing `row = write_receipt(ticket, order_id, status).result()` to
+`row = write_receipt.func(ticket, order_id, status)` (the plain function under the task) in
+`labs/06_08_03_task_survives_crash.py`.
+
+Fix **(tested)**: put the side effect in a `@task` and call it from the node, `write_receipt(...).result()`. The
+finished task's row is saved with the run, so the resumed node gets it back: `receipts_after_resume 1`. A task that
+started but did not finish may still run again, so key a write on something already saved when it must never repeat.
+
+### `ValueError: Node timeouts are only supported for async nodes` (lab 17.5)
+
+```
+ValueError: Node timeouts are only supported for async nodes because sync Python execution cannot be safely cancelled in-process. Node 'slow_lookup' is sync.
+```
+
+What it means: `add_node(..., timeout=1)` was given a plain `def`, and the error comes when the graph compiles
+(`langgraph/pregel/_utils.py`, `validate_timeout_supported`), not when `add_node` runs. A plain function that is
+sleeping or waiting cannot be stopped from inside Python. Caused on the test machine on 2026-11-13 by handing
+`slow_lookup_sync` to `add_node` in place of `slow_lookup` in `labs/06_08_06_cap_a_runaway.py`.
+
+Fix **(tested)**: write the node as `async def` and wait with `await` (`await asyncio.sleep(3)` in the lab, an async
+client call in real code), and run the graph with `ainvoke`. The timeout then stops each attempt, the retry policy
+may try once more, and the error handler writes the typed miss.
+
+## The LangGraph graph-change and fork runs (Section 18, lab 18.4 and lab 18.2 by code)
+
+### An approved refund pays nothing after a deploy, and the thread shows `next ()` (lab 18.4)
+
+```
+resume lab-18-4-b error none reply None
+resume lab-18-4-b save_points 3 to 3 refunds_rows 1 to 1
+resume lab-18-4-b pending_writes ['__resume__', '__interrupt__']
+```
+
+What it means: the thread was parked in a node called `refund`, and the graph you resumed it with no longer has a node
+by that name. On langgraph 1.2.11 nothing fails: the resume returns the old values, runs no node, pays nothing and
+writes no new save point; the approval is only kept in the file as a pending write. The new graph cannot see the
+waiting task, so `get_state` through it shows `next ()` and no interrupt, which looks like a finished thread. Caused on
+the test machine on 2026-11-14 by building the desk with the refund node renamed to `refunds` and resuming a thread
+parked in `refund` (change 2 in `labs/06_10_04_change_a_graph_under_parked_threads.py`).
+
+Fix **(tested)**: build the graph with the old node name again. The thread is read as parked at `('refund',)` with its
+interrupt, and an approve pays (the lab's rollback cell: `refunds_rows 1 to 2`). To rename for real, add the new node
+beside the old one, send new runs to the new one, and remove the old one only when no parked thread names it.
+
+### The check before you ship says `ship True` while a thread waits in the node you rename (lab 18.4)
+
+```
+leaving ['refund'] blocked {} ship True
+```
+
+What it means: the parked threads were read through the graph you are about to ship. That graph has no node called
+`refund`, so a thread waiting there shows no interrupt and the check finds nothing to block. Caused on the test machine
+on 2026-11-14 by changing `parked = parked_threads(saver, live_graph)` to `parked = parked_threads(saver, new_graph)`
+in `labs/06_10_04_change_a_graph_under_parked_threads.py`.
+
+Fix **(tested)**: read the parked threads through the graph that is live today, the one they parked in. As the lab
+ships it prints `leaving ['refund'] blocked {'lab-18-4-b': ('refund',)} ship False`.
+
+### Two refund rows for one ticket after a re-run from before `refund` (lab 18.2 by code)
+
+```
+fork reply Refund issued for order DF-1001. Amount: 49.0. refunds_rows 2
+```
+
+What it means: a fork runs the nodes after its save point again, for real. The refund node parks again with the same
+question, and an approve on the fork calls `issue_refund` again, which appends to the same ledger; the fork does not
+know the first approval happened. Caused on the test machine on 2026-11-14 by forking from the save point where
+`refund` runs next, after the first approval, and answering the fork with approve
+(`labs/06_10_02_fork_before_refund.py`).
+
+Fix **(tested)**: answer a fork of a paid refund with reject, which writes no row (`refunds_rows` stays 1). A refund
+node that reads the ledger for the order before it writes would stop the second row too; this lab does not build one.
+
+## The architecture and design pattern labs (Section 24)
+
+### The bill reads 0 calls on the chain and the router, and 1 call on every agent row (lab 24.3)
+
+```
+chain	T-3002	classify > lookup > reply	0	0	0	4.4
+router	T-3002	classify > orders_desk	0	0	0	2.0
+agent	T-3002	agent > tools > agent	1	382	183	3.8
+bill calls=3 tokens_in=1135 tokens_out=740 seconds=30.1
+```
+
+What it means: the bill was read off the final state's last AI message, not counted as the calls happened. The
+chain's and the router's one model call is a structured-output call: its answer becomes a route in the state and
+leaves no message, so there is nothing to read and the row says zero. The agent keeps its messages, but the last
+one is only the last lap, so two calls read as one. The model was still called twelve times. Caused on the test
+machine on 2026-11-26 by changing `bill = {"calls": counter.calls, ...}` to `bill = last_message_bill(state)` in
+`run_metered` in `labs/12_00_03_three_shapes_and_the_bill.py`.
+
+Fix **(tested)**: count the calls with a callback while the run happens (`CallCounter.on_llm_end`, passed in
+`config["callbacks"]`) and read the bill from the counter. As the lab ships, every chain and router row reads one
+call (114 in, 174 out on T-3002), every agent row two, and the last line reads `bill calls=12 tokens_in=2653
+tokens_out=2302 seconds=27.9`.
+
+### `verdict ship` on a reply a reviewer flagged (lab 24.7)
+
+```
+vote money flag True seconds 6.3 why The reply promises a refund by stating they will 'process the refund shortly' ...
+vote order flag False seconds 5.1 why The reply references the same order ID (DF-1010) mentioned in the ticket ...
+vote policy flag False seconds 11.7 why The reply does not state any policy rules outside the provided return policy. ...
+verdict ship | NEED 3
+```
+
+What it means: the votes were counted against a threshold of three, so a reply needs all three reviewers to flag it
+before it is held. One reviewer saw the money promise, the other two were asked other questions and said no, and
+the reply shipped. T-3003's reply, which said "30 days from the purchase date" where the policy says from delivery,
+was flagged by the policy reviewer alone and shipped too. Caused on the test machine on 2026-11-26 by changing
+`NEED = 1` to `NEED = 3` in `labs/12_00_07_gate_and_vote.py`.
+
+Fix **(tested)**: when each reviewer asks a different question, one flag is the evidence, so hold on one:
+`NEED = 1`. As the lab ships, both replies are held: `verdict hold for a person, flagged by money, policy | NEED 1`
+and `verdict hold for a person, flagged by policy | NEED 1`.
+
+### `GraphRecursionError: Recursion limit of 10 reached` on a ticket whose order does not exist (lab 24.10)
+
+```
+langgraph.errors.GraphRecursionError: Recursion limit of 10 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.
+For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT
+```
+
+What it means: the edge after `execute` sends any run with a miss back to `replan`, with no count. An order that
+does not exist misses on every plan, so plan, execute and replan take turns until LangGraph's step limit stops the
+run. T-3005, whose order exists, still stops first time, because nothing missed. Caused on the test machine on
+2026-11-26 by changing `if misses_of(state.get("trace")) and state.get("replans", 0) < max_replans:` to
+`if misses_of(state.get("trace")):` in `after_execute` in `labs/12_01_04_plan_execute.py`.
+
+Fix **(tested)**: put the cap back, `and state.get("replans", 0) < max_replans`. As the lab ships, the DF-9999
+ticket replans once and stops: `replans 1 | stop stopped after 1 replan(s), lookup_order_by_id: not in plan`.
+
+### `miss_list 0` and `revision_equals_draft True`, and the evidence table catches nothing (lab 24.12)
+
+```
+miss_list 0
+revision_equals_draft True | seconds 13.9
+the name	no	0	True
+the skill	no	0	True
+the role title	no	0	True
+caught 0 of 3
+```
+
+What it means: the critic returned only the misses the model found. On the three fixture drafts the model is a
+rubber stamp that finds nothing, so nothing is caught and the writer, told there is nothing to fix, returns the
+draft as it was. On Sarah Chen's real run the model found nothing either. Caused on the test machine on 2026-11-26
+by changing `merged = _merge_misses(coded, _items_of(decision))` to `merged = _items_of(decision)` in
+`labs/12_01_06_critic.py`.
+
+Fix **(tested)**: merge the code's three checks in first, `merged = _merge_misses(coded, _items_of(decision))`. As
+the lab ships, the table reads `yes` on all three rows and `caught 3 of 3`, and Sarah Chen's run lists
+`code {'what': 'candidate name Sarah Chen', 'where': 'resume'}` and `code {'what': 'skill Python', 'where': 'resume'}`.
+
+### `GraphRecursionError: Recursion limit of 12 reached` with a judge that never clears the bar (lab 24.14)
+
+```
+langgraph.errors.GraphRecursionError: Recursion limit of 12 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.
+For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT
+```
+
+What it means: the stop rule only stops at the bar. A judge that scores every draft 0.44 never reaches 0.9, so the
+writer and the evaluator take turns until LangGraph's step limit stops the run. Sarah Chen's real run, which
+cleared the bar on attempt 1, still ended first. Caused on the test machine on 2026-11-26 by deleting
+`if attempts >= rubric["cap"]:` and `return "cap hit"` from `stop_reason` in `labs/12_02_02_eval_optimize.py`.
+
+Fix **(tested)**: put the cap branch back. As the lab ships, the stuck judge stops at `stop cap hit | attempts 3`.
+
+## The multi-agent labs (Section 25)
+
+### The lead's second call reads thousands of tokens in, and each worker "returned 5,500 characters" (lab 25.3)
+
+```
+lead call 2 tokens_in 6003 tokens_out 416 | sub-questions sent 0
+worker 1 | calls 2 tokens_in 1502 tokens_out 604 seconds 9.1
+   returned 5553 characters: [HumanMessage(content="Are opened items eligible for refunds under DataFlow's policies?", ...
+lead bill calls=2 tokens_in=6296 tokens_out=830 seconds=12.3
+```
+
+What it means: the worker tool handed back the worker's whole message list as text: its question, its `retrieve`
+call, every passage it read and its answer. Each tool message lands in the lead's context, so the lead's next call
+re-reads all three workers' reading. Nothing failed, and the answer looks the same; only the bill shows it. Caused on
+the test machine on 2026-11-26 by changing `return result["messages"][-1].content` to `return str(result["messages"])`
+in `research_policy` in `labs/06_09_01_lead_and_worker_agents.py`.
+
+Fix **(tested)**: return only the worker's last message as text, `return result["messages"][-1].text`. As the lab ships,
+the lead's second call read 630 tokens in and the lead's bill was `calls=2 tokens_in=923 tokens_out=896`.
+
+### `handoff None` on every hop, then `GraphRecursionError: Recursion limit of 12 reached` (lab 25.5)
+
+```
+  supervise -> handoff None next billing
+  supervise -> handoff None next policy
+  supervise -> handoff None next billing
+langgraph.errors.GraphRecursionError: Recursion limit of 12 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.
+```
+
+What it means: the lead's handoff no longer counts, so `handoffs` never moves and the cap's test, `n >= max_handoffs`,
+can never be true. A lead that settles (T-3005: billing, then the writer) still finishes, which is why the bug hides
+on a happy path. A lead that never settles hands off until LangGraph's step limit stops the run. Caused on the test
+machine on 2026-11-26 by changing `update = {"next_step": step, "handoffs": n + 1}` to `update = {"next_step": step}`
+in `route` in `labs/06_09_02_build_a_supervisor.py`.
+
+Fix **(tested)**: count the handoff in the same update, `"handoffs": n + 1`. As the lab ships, the stand-in lead is
+sent to the writer at the cap: `stop_reason handoff cap 4 reached | handoffs 5 | next ('writer',)`.
+
+### A refund parks for approval while `active_agent` is still triage (lab 25.8)
+
+```
+  ai asks propose_refund {"order_id": "DF-1010", "amount": 22.0}
+  active_agent triage (no value yet)
+  parked, payload {'action': 'refund', 'order_id': 'DF-1010', 'amount': 22.0, 'question': 'Approve this refund of 22.0 on order DF-1010?'}
+```
+
+What it means: the middleware only decides which tools the model is shown. The tools node holds every tool the agent
+was built with, so a tool the middleware hid still runs when a model asks for it by name. With the guard gone,
+nothing in the refund tool checks who has the conversation, and a refund reaches a person before billing ever
+looked. Caused on the test machine on 2026-11-26 by deleting the line
+`if runtime.state.get("active_agent") != "billing": return REFUND_REFUSED` from `propose_refund` in
+`labs/06_09_05_handoffs_with_command.py`.
+
+Fix **(tested)**: put the guard line back as the first line of the tool. As the lab ships, the same request comes
+back `Refused: only the billing agent may propose a refund.`, with `parked no` and no new refund row.
+
+### The bill climbs with every handoff, then `GraphRecursionError: Recursion limit of 12 reached` (lab 25.9)
+
+```
+stopped by the recursion limit; what it cost before it stopped: bill calls=9 tokens_in=2649 tokens_out=2638 seconds=25.7
+  handoff 5 -> billing | usage_tokens 4022
+  handoff 6 -> policy | usage_tokens 5287
+langgraph.errors.GraphRecursionError: Recursion limit of 12 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.
+```
+
+What it means: the team was built with no handoff cap, and its lead never settles, so it hands off between billing
+and policy. Every hop is another real model call that re-reads the growing notes, and the bill climbs until
+LangGraph's step limit stops the run, by which point the money is spent. Caused on the test machine on 2026-11-26
+by changing `max_handoffs=MAX_HANDOFFS` to `max_handoffs=None` where the stand-in team is built in
+`labs/06_09_06_overspawn_and_the_cap.py`.
+
+Fix **(tested)**: build the team with a cap, `max_handoffs=MAX_HANDOFFS` (4). As the lab ships, the stand-in lead is
+sent to the writer at the cap, `stop_reason handoff cap 4 reached`, after `usage_tokens 4024`.
+
+## The deep agent and background agent labs (Sections 26 and 27)
+
+### No `todos` line, no report, one model call (lab 26.2)
+
+```
+task called: no
+state has a todos key: False
+virtual files []
+report none: the agent wrote no report file
+bill calls=1 tokens_in=2758 tokens_out=616 seconds=10.2
+```
+
+What it means: on deepagents 0.7.13 `create_deep_agent` adds no to-do list by itself; planning is opt-in, and the
+lab adds it with `middleware=[TodoListMiddleware()]`. Without that line the agent has no `write_todos` tool and the
+state has no `todos` key. The system prompt still asks for a plan first, and on `qwen3:8b` the model then answered in
+one call with no tool at all and wrote no report. Caused on the test machine on 2026-11-26 by deleting the line
+`middleware=[TodoListMiddleware()],` from `build_agent` in `labs/06_11_02_create_deep_agent.py`.
+
+Fix **(tested)**: put the middleware line back. As the lab ships, the same question gave four to-do updates, a
+report at `/reports/return_complaints.md` and `bill calls=9`.
+
+### The report lands in `reports/reports/` (lab 26.3)
+
+```
+backend root .../research_agent/reports
+parked write_file /reports/return_complaints.md | approved
+files this run wrote under .../research_agent
+   reports/reports/return_complaints.md
+```
+
+What it means: the agent always writes virtual paths that start at `/`, here `/reports/return_complaints.md`. In
+virtual mode the backend's `root_dir` is where `/` lands on disk, so a root that is already the `reports` folder puts
+the file one folder deeper. Nothing errors, and the person approving the write sees the right-looking virtual path.
+Caused on the test machine on 2026-11-26 by changing `make_real_backend(ROOT)` to `make_real_backend(ROOT /
+"reports")` in `labs/06_11_03_filesystem_and_todo.py`.
+
+Fix **(tested)**: root the backend at the package folder, `make_real_backend(ROOT)`. As the lab ships, the same
+approved write lands at `reports/return_complaints.md`.
+
+### `sensor PASS | every cited file was read` on a report citing a file no one opened (lab 26.4)
+
+```
+   - knowledge_base/customer_facing/terms_of_service.markdown
+read by the agent (fixture) ['wiki/shipping.md']
+sensor PASS | every cited file was read
+```
+
+What it means: `check_sources` compared the report's Sources section against every file in the knowledge base
+instead of the files the run read. The terms of service file exists, so it passes, though the run never opened it.
+A source check has to compare against what was read, never against what exists. Caused on the test machine on
+2026-11-26 by changing `read_paths` to `document_names()` in the line `read = {clean(path) for path in read_paths}` in
+`check_sources` in `labs/06_11_05_portfolio_research_agent.py`.
+
+Fix **(tested)**: compare against the files read, `read = {clean(path) for path in read_paths}`. As the lab ships,
+the same fixture report prints `sensor FAIL | cited but never read:
+knowledge_base/customer_facing/terms_of_service.markdown`.
+
+### Every run is on thread `inbox`, and the parked refund is gone (lab 27.2)
+
+```
+thread inbox | parked | asks: Approve this refund of 49.0 on order DF-1001?
+thread inbox | finished | reply: looked up DF-1002. Order DF-1002 is in_transit. Item: USB-C hub.
+fresh saver on the same file finds threads ['inbox']
+parked runs the fresh saver found 0
+```
+
+What it means: every ticket was given the same thread id. The refund request parked on `inbox`; then the status
+question arrived on the same thread. On this pin (langgraph 1.2.11) new input on a thread whose run is parked starts
+a fresh run there and drops the parked step, with no error, so the refund request is no longer waiting for anyone,
+and a later resume on that thread writes nothing. Caused on the test machine on 2026-11-26 by changing the
+`thread_id = ...` line in `on_new_ticket` to `thread_id = "inbox"` in `labs/06_12_02_wake_on_ticket_file.py`.
+
+Fix **(tested)**: name each thread after its ticket, `thread_id = str(row.get("ticket_id") or Path(path).stem)`. As
+the lab ships, the fresh saver finds `T-3001` parked and `T-3002` finished, `parked runs the fresh saver found 1`.
+
+### Approving one customer's refund refunds another customer (lab 27.4)
+
+```
+resolve T-3001 approve as reviewer-anna | row's order DF-1001 | refund touched DF-1009 | match False
+   reply: Refund issued for order DF-1009. Amount: 89.0.
+resolve T-3009 reject as reviewer-anna | row's order DF-1009 | refund touched DF-1001 | match False
+```
+
+What it means: `resolve` resumed whichever row parked last instead of the thread the reviewer named, so the approval
+for T-3001 refunded DF-1009 and the rejection for T-3009 declined DF-1001. Both decisions landed on the wrong
+customer, and the inbox still emptied, so nothing looks wrong until the refunds file is read. Caused on the test
+machine on 2026-11-26 by changing the `config = ...` line in `resolve` to take its thread id from
+`list_parked(graph.checkpointer, graph)[-1]["thread_id"]` in `labs/06_12_04_inbox_resolve.py`.
+
+Fix **(tested)**: resume the thread id the reviewer passed, `config = {"configurable": {"thread_id": thread_id}}`. As
+the lab ships, both lines read `match True` and the refunds file holds DF-1001, approved by `reviewer-anna`.
+
+### The fan sends 25 workers and still marks 5 skipped (lab 27.5)
+
+```
+a big day, checked without running it: 25 tickets | fan sends 25 | marked skipped 5
+```
+
+What it means: the fan no longer stops at the cap, so every ticket of the day starts a worker and a model call, and
+nothing limits the bill on a busy day. `mark_skipped` still records the tickets past the cap, so the morning report
+would count 30 outcomes for 25 tickets. Caused on the test machine on 2026-11-26 by deleting `[:CAP]` from `for row in
+tickets[:CAP]` in `fan` in `labs/06_12_06_nightly_triage.py`.
+
+Fix **(tested)**: send at most the cap, `for row in tickets[:CAP]`. As the lab ships, the same big day reads `fan sends
+20 | marked skipped 5`.

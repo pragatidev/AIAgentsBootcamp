@@ -2,7 +2,7 @@
 
 Companion repo for the Udemy course AI Agents Bootcamp (listing 6521157).
 
-**Which branch do I need?** The course was rebuilt in September 2026, and the branch you are reading is the rebuilt course: every lecture names a file under `labs/`, and each lab comes as a plain `.py` script and an `.ipynb` twin, so you can work in an editor or in a notebook. It is written as a real repo on purpose, because that is how agent products are built at work: modules, tests, config, evals and a deploy door, not one long notebook. Took the 2025 edition? Your notebooks are on the branch `original-2025`, exactly as you had them: `git fetch && git checkout original-2025`. That branch is archived and no longer updated.
+**Which branch do I need?** The course was rebuilt in September 2026, and the branch you are reading is the rebuilt course: every lecture names a file under `labs/`, and each lab comes as a plain `.py` script and an `.ipynb` twin, so you can work in an editor or in a notebook. It is written as a real repo on purpose, because that is how agent products are built at work: modules, tests, config, evals and a deploy door, not one long notebook. Took the 2025 edition? Your notebooks are on the branch `original-2025`, exactly as you had them: `git fetch && git checkout original-2025`. That branch is archived and no longer updated. Some lectures were recorded before this branch was updated in November 2026. If a lecture shows an older version of a lab than the one in your folder, that code is on the branch `september-2026`: `git fetch` and then `git checkout september-2026`. Come back with `git checkout master`. If git says your changes would be overwritten, save them first with `git stash`. After you update or switch, run `python -m pip install -r requirements.txt` again, because the packages can change.
 
 Three builds:
 
@@ -59,14 +59,8 @@ ops/                tracing/runs/, where the DataFlow service writes its request
 conftest.py         keeps pytest out of the lab scripts
 ```
 
-## RAG (Part 8)
+## RAG (Sections 22 to 25)
 
-Local default embedder is `nomic-embed-text` on Ollama. Chat is `qwen3:8b`.
-
-```
-python -m dataflow.rag.faiss_index                 # build the FAISS index (dataflow/data/faiss_index, gitignored)
-python labs/08_04_06_portfolio_knowledge_desk.py   # three tickets: a cited policy, an unknown that refuses, an order id that does not retrieve
-python labs/08_04_05_rag_evals.py                  # naive vs agentic evals on eval/questions.jsonl
-```
+The DataFlow knowledge desk, how to run it, its tests, design decisions and known limits: `dataflow/README.md`.
 
 First lab: `labs/00_03_setup_check.py`. Twins: `python scripts/make_twins.py`. License MIT.

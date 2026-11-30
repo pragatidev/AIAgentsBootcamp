@@ -86,8 +86,8 @@ def load_day_tickets(date: str, max_workers: int) -> dict[str, Any]:
 def _parked_from_result(result: Any, graph: Any, thread_id: str) -> bool:
     if isinstance(result, dict) and result.get("__interrupt__"):
         return True
-    snap = graph.get_state({"configurable": {"thread_id": thread_id}})
-    return bool(getattr(snap, "interrupts", None))
+    has_saver = getattr(graph, "checkpointer", None) is not None  # the server build has none: a finished run
+    return has_saver and bool(getattr(graph.get_state({"configurable": {"thread_id": thread_id}}), "interrupts", None))
 
 
 def write_report(state: NightlyState) -> dict[str, str]:

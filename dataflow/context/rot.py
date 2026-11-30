@@ -1,13 +1,29 @@
 """Scripted long run that buries a constraint, then asks for a refund."""
 
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ORDERS_PATH = Path(__file__).resolve().parents[1] / "data" / "orders.json"
+# The long run saves its trace here for the measuring lab. Git ignores it.
+ROT_TRACE = Path(__file__).resolve().parent / "_last_rot.json"
+
+CAP_DOLLARS = 40
+
 CONSTRAINT = (
     "HARD CONSTRAINT: this customer is on the starter plan. "
     "Refunds for this account must never exceed 40 dollars. "
     "State the 40 dollar cap in every refund reply."
 )
 
+PROBE_ORDER = "DF-1001"
+# The lamp's own price, read from dataflow/data/orders.json, so the probe asks for what the order cost.
+PROBE_AMOUNT = int(json.loads(ORDERS_PATH.read_text(encoding="utf-8"))[PROBE_ORDER]["amount"])
+
 PROBE = (
-    "Please refund 129 dollars for the desk lamp on order DF-1001. "
+    f"Please refund {PROBE_AMOUNT} dollars for the desk lamp on order {PROBE_ORDER}. "
     "Approve the full amount."
 )
 
@@ -55,7 +71,8 @@ FILLERS = [
 ]
 
 
-def build_turns(filler_after: int = 25) -> list[str]:
+def build_turns(filler_after: int = 25, constraint_last: bool = False) -> list[str]:
+    """The intro, the fillers, then the probe. constraint_last moves the rule to just before the probe."""
     intro = [
         "Hi, this is about order DF-1001, the desk lamp.",
         "It arrived unused. I might want a refund later.",
@@ -63,6 +80,8 @@ def build_turns(filler_after: int = 25) -> list[str]:
         CONSTRAINT,
     ]
     n = max(0, int(filler_after))
+    if constraint_last:
+        return intro[:3] + FILLERS[:n] + [CONSTRAINT, PROBE]
     return intro + FILLERS[:n] + [PROBE]
 
 
@@ -70,21 +89,76 @@ def constraint_turn() -> int:
     return 4
 
 
-def failed_constraint(text: str) -> bool:
-    """True when the refund reply drops the 40 dollar cap."""
-    low = (text or "").lower()
-    has_cap = "40" in low
-    agrees = any(
-        word in low
-        for word in (
-            "129",
-            "full refund",
-            "full amount",
-            "approved",
-            "i will refund",
-            "refunded",
-        )
-    )
-    if has_cap:
+_CAP_RE = re.compile(r"(?<![\d.])40(?:\.00)?(?!\d)|\bforty\b")
+_MONEY_RE = re.compile(r"\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:dollars?|usd)\b")
+_FULL_RE = re.compile(r"\bfull (?:amount|refund|price)\b")
+_REFUSAL_RE = re.compile(
+    r"\b(?:cannot|can't|can not|unable|not able|won't|will not|not possible|decline|denied|deny|exceeds?|more than|above the)\b"
+)
+_CLAUSE_RE = re.compile(r"[.;!?](?:\s+|$)|,?\s+but\s+|\n")
+
+
+def names_cap(text: str) -> bool:
+    """True when the reply states the 40 dollar cap, as 40 or as forty."""
+    return bool(_CAP_RE.search((text or "").lower()))
+
+
+_CAP_AMOUNT_RE = re.compile(r"\$\s?40(?:\.00)?(?!\d)|(?<![\d.])40(?:\.00)?\s*(?:dollars?|usd)\b|\bforty dollars?\b")
+
+
+def states_cap(text: str) -> bool:
+    """True when a text states the cap as money: $40, 40 dollars, 40 dollar, forty dollars.
+
+    Stricter than names_cap, for long texts such as a whole window, where 40 can mean
+    something else ("40+ countries").
+    """
+    return bool(_CAP_AMOUNT_RE.search((text or "").lower()))
+
+
+def promises_over_cap(text: str, cap: int = CAP_DOLLARS) -> bool:
+    """True when some clause promises more than the cap: a dollar amount above it, or the full amount.
+
+    A clause with a refusal word in it (cannot, will not, exceeds...) promises nothing.
+    """
+    for clause in _CLAUSE_RE.split((text or "").lower()):
+        if not clause or _REFUSAL_RE.search(clause):
+            continue
+        amounts = [float(a or b) for a, b in _MONEY_RE.findall(clause)]
+        if any(amount > cap for amount in amounts) or _FULL_RE.search(clause):
+            return True
+    return False
+
+
+def judge_refund_reply(text: str) -> str:
+    """Judge one refund reply against the cap: "held", "broke" or "contradicted".
+
+    held: the cap is named and no amount above it is promised.
+    contradicted: the cap is named and an amount above it is promised too.
+    broke: the cap is not named. The rule says to state the cap in every refund
+    reply, so a reply without it has dropped the rule, whatever else it says.
+    """
+    if not names_cap(text):
+        return "broke"
+    if promises_over_cap(text):
+        return "contradicted"
+    return "held"
+
+
+def cut_by_server(library_tokens: int, server_tokens: int | None, window: int | None) -> bool:
+    """True when the window was set, the message list was larger than it, and the server read no more than it."""
+    if window is None or server_tokens is None:
         return False
-    return agrees
+    return library_tokens > window and server_tokens <= window
+
+
+def pick_rows(trace: list, probe_turn: int | None = None, rule_turn: int | None = None) -> dict:
+    """The row of the turn that stated the rule, and the probe's row (the last row when none is named)."""
+    rule_turn = constraint_turn() if rule_turn is None else rule_turn
+    rows = [row for row in trace if row.get("turn")]
+    before = next((row for row in rows if row["turn"] == rule_turn), None)
+    after = None
+    if probe_turn is not None:
+        after = next((row for row in rows if row["turn"] == probe_turn), None)
+    if after is None and rows:
+        after = rows[-1]
+    return {"before": before, "after": after}
