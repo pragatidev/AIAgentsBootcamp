@@ -40,3 +40,5 @@ fastmcp>=4.0
 # fastapi accepts, so without this bound pip tries each of them, says "This is taking longer than usual", and ends on
 # 0.10.3 anyway. The bound sends pip straight there; every installed version stays the same (checked 2026-10-05).
 langgraph-api<0.11
+# constraints.txt holds the exact versions the course's labs and tests ran on. This line makes this install use them.
+-c constraints.txt

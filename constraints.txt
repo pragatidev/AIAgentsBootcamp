@@ -1,5 +1,5 @@
 # Pins for the LangChain family every Section 4 lab and capture ran on, read from the installed
-# packages on 2026-10-30. Install with: pip install -r requirements.txt -c constraints.txt
+# packages on 2026-10-30. requirements.txt reads this file, so pip install -r requirements.txt uses these versions.
 # requirements.txt keeps the lower bounds; this file holds the exact versions, so a clone made next
 # month installs what the lectures show. Change a pin only after the suite and the labs run on the new one.
 langchain==1.4.0
@@ -19,3 +19,5 @@ python-docx==1.2.0
 # The MCP labs and captures of Section 28 ran on these, read from the installed packages on 2026-11-13.
 mcp==2.2.0
 fastmcp==4.0.3
+# The Deep Agents tests check this version, read from the installed packages on 2026-11-30.
+deepagents==0.7.13
