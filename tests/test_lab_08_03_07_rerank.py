@@ -1,4 +1,4 @@
-"""Lab 08.03.07, second file (24.7): the rerank on the DataFlow graph. A hashing index and a scripted model stand in
+"""Lab 08.03.07, second file (extra): the rerank on the DataFlow graph. A hashing index and a scripted model stand in
 for the real ones here, and only here. Skips with a reason where rank-bm25 is not installed."""
 
 import importlib

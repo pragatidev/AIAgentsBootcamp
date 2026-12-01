@@ -153,7 +153,7 @@ def refresh_index(index: FAISS, index_dir: Path | str, roots, *, diff_fn: Any = 
     holds; an added or changed file is loaded, chunked and embedded again with
     stable ids. An unchanged file is never sent to the embedder. Saves the index
     and the manifest, and returns the diff and the number of texts embedded.
-    diff_fn replaces manifest.diff (lab 23.8 passes the student's copy).
+    diff_fn replaces manifest.diff (lab 7.13 passes the student's copy).
     """
     meta = load_manifest(index_dir)
     if meta is None:

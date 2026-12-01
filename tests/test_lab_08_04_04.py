@@ -1,4 +1,4 @@
-"""Lab 08.04.04 (25.4), should_refuse typed by the student. A scripted model and fixed passages stand in for the
+"""Lab 08.04.04 (19.7), should_refuse typed by the student. A scripted model and fixed passages stand in for the
 real ones here, and only here."""
 
 import runpy

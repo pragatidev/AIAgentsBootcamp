@@ -1,4 +1,4 @@
-"""Lab 08.04.08 (25.8), retrieval_metrics typed by the student. A hashing index stands in for the real one here, and
+"""Lab 08.04.08 (extra), retrieval_metrics typed by the student. A hashing index stands in for the real one here, and
 only here; no chat model is ever called."""
 
 import importlib

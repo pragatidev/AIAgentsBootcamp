@@ -1,4 +1,4 @@
-"""Lab 08.02.08 (23.8), diff typed by the student. A hashing embedder stands in for the real one here, and only here."""
+"""Lab 08.02.08 (7.13), diff typed by the student. A hashing embedder stands in for the real one here, and only here."""
 
 import runpy
 from pathlib import Path

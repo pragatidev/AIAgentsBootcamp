@@ -1,12 +1,12 @@
 # %%
-"""Lab 25.4: make DataFlow refuse on empty retrieve.
+"""Lab 19.7: make DataFlow refuse on empty retrieve.
 
 What we build: you type the small check that tells the DataFlow graph to refuse: nothing survived the grade
 and the one rewrite is spent. You check it on five states, hand it to the graph, and ask the customer desk
 about coffee beans, printing what each pass retrieved and what the grader kept. Then you break it two ways:
 test whether the search came back empty, and switch the refuse check off to read what the model writes.
 
-What you learn: 25.3's idea made real. Refusing is an edge that reads the state and replies with one fixed
+What you learn: 19.6's idea made real. Refusing is an edge that reads the state and replies with one fixed
 sentence, not a prompt; and empty means empty after the grade, because a vector search always returns
 something. A check on the retrieve answers from rejected passages; with no check, a prompt is the only guard.
 

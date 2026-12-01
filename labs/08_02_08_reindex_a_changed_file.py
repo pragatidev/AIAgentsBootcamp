@@ -1,5 +1,5 @@
 # %%
-"""Lab 23.8: re-index one changed DataFlow file.
+"""Lab 7.13: re-index one changed DataFlow file.
 
 What we build: an index that follows its files. You type the small function that compares what an index
 was built from with the files on disk now: which were added, which changed, which were removed. The lab

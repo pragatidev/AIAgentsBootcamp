@@ -1,4 +1,4 @@
-"""Lab 08.03.05 (24.5), after_grade typed by the student. A scripted model and fixed passages stand in for the real
+"""Lab 08.03.05 (19.5), after_grade typed by the student. A scripted model and fixed passages stand in for the real
 ones here, and only here."""
 
 import runpy

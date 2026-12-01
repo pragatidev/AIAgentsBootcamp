@@ -1,4 +1,4 @@
-"""Lab 08.04.02 (25.2), format_sources typed by the student. A scripted tool model and fixed passages stand in for
+"""Lab 08.04.02 (8.5), format_sources typed by the student. A scripted tool model and fixed passages stand in for
 the real ones here, and only here."""
 
 import importlib

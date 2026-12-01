@@ -1,4 +1,4 @@
-"""Lab 08.02.10 (23.10), allowed_folders and scoped_folders typed by the student. A scripted tool model and a hashing
+"""Lab 08.02.10 (8.3), allowed_folders and scoped_folders typed by the student. A scripted tool model and a hashing
 index over every folder stand in for the real ones here, and only here."""
 
 import importlib

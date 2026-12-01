@@ -1,15 +1,15 @@
 # %%
-"""Lab 25.6: portfolio, DataFlow knowledge desk with FAISS retrieve.
+"""Lab 19.9: portfolio, DataFlow knowledge desk with FAISS retrieve.
 
 What we build: you finish the DataFlow knowledge desk as something you can show: one function that runs a
 ticket and returns the reply, the route, the files it cited and whether it refused; three tickets from the
 question file that prove the three behaviours; and the desk's README, dataflow/README.md, which a test
 keeps honest. This is the support-agent desk, scope "all": it may read the internal folders, so it answers
 staff questions such as who may approve a refund. The customer desk is build_rag_graph() with the default
-customer scope (lab 25.4).
+customer scope (lab 19.7).
 
-What you learn: the block's ideas on one desk. 24.1's route (a lookup never searches), 25.1's citation (a
-claim points at a file and a heading), 25.3's refusal (one fixed sentence when the grader empties the set),
+What you learn: the block's ideas on one desk. 19.1's route (a lookup never searches), 8.4's citation (a
+claim points at a file and a heading), 19.6's refusal (one fixed sentence when the grader empties the set),
 and that cited nothing is not the same as refused. And Section 4's close again: a README is a contract a
 test can check.
 

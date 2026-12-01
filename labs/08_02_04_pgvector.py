@@ -1,12 +1,12 @@
 # %%
-"""Lab 23.4: put one DataFlow collection in pgvector.
+"""Lab 7.12: put one DataFlow collection in pgvector.
 
 What we build: you type the small check that keeps the embedder and the vector column the same width,
 start the course's Postgres with docker compose, put the support procedures into one pgvector collection
 and ask who can approve a refund. Then the agent half: the customer pages go into a second collection, and
 the create_agent desk answers a customer from Postgres, not from the FAISS file.
 
-What you learn: 23.3's idea made real. The vectors become rows any copy of the desk can read; the column
+What you learn: 7.11's idea made real. The vectors become rows any copy of the desk can read; the column
 is declared once at the embedder's width and checked before any row is written; the column's own type is
 the last guard when your check did not run; and the store is a switch the deployment sets, never the model.
 

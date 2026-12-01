@@ -1,4 +1,4 @@
-"""Hybrid search: keyword (BM25) beside dense, fused by reciprocal rank (24.7).
+"""Hybrid search: keyword (BM25) beside dense, fused by reciprocal rank (8.6).
 
 A dense embedding puts meaning in a vector, so an exact token such as an error
 code can sit far from the question; BM25 scores the exact words. Reciprocal rank

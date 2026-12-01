@@ -1,5 +1,5 @@
 # %%
-"""Lab 23.10: scope before the search, from the envelope, the model unable to widen it.
+"""Lab 8.3: scope before the search, from the envelope, the model unable to widen it.
 
 What we build: you type the two functions that decide which DataFlow folders a caller may read: one from the
 request envelope's actor id, one that lets code narrow that scope to one folder but never widen it. Then
@@ -7,7 +7,7 @@ the employee handbook question goes through the desk three times, as a customer 
 (desk-lead) and as an actor the table does not know, each with the retrieve tool reading the scope from the
 envelope.
 
-What you learn: 23.9's idea made real. Who may read what is decided before the search, by code, from who is
+What you learn: 8.2's idea made real. Who may read what is decided before the search, by code, from who is
 asking: the customer index holds no internal page at all, and the retrieve tool has no folder argument, so
 neither the ticket's words nor the model's arguments can widen it. An actor the table does not know is a
 customer, the lowest scope, never the highest. Section 31 locks the write side at the tool port.

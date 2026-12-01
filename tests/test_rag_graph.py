@@ -138,7 +138,7 @@ def test_refuse_text():
     assert out["sources"] == []
 
 
-# R4 (24.3, 24.5, 25.4): the hooks a lab plugs its own copy into, and widen once inside the scope.
+# R4 (19.3, 19.5, 19.7): the hooks a lab plugs its own copy into, and widen once inside the scope.
 
 import importlib  # noqa: E402
 

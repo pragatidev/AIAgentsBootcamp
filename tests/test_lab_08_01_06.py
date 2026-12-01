@@ -1,4 +1,4 @@
-"""Lab 08.01.06 (22.6), load_docx typed by the student. No model. Skips with a reason where a reader is not installed."""
+"""Lab 08.01.06 (7.8), load_docx typed by the student. No model. Skips with a reason where a reader is not installed."""
 
 import runpy
 from pathlib import Path

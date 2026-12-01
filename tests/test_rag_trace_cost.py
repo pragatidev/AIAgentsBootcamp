@@ -1,4 +1,4 @@
-"""Tokens, model calls and step times per question (25.9). Hand-written spans and fixture pipelines, here only. No Ollama."""
+"""Tokens, model calls and step times per question (extra). Hand-written spans and fixture pipelines, here only. No Ollama."""
 
 import json
 

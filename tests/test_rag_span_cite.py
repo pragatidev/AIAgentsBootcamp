@@ -1,4 +1,4 @@
-"""Citations that open to the lines (25.7). Known answers read from the files themselves. No model, no Ollama."""
+"""Citations that open to the lines (extra). Known answers read from the files themselves. No model, no Ollama."""
 
 import inspect
 

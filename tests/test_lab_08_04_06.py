@@ -1,4 +1,4 @@
-"""Lab 08.04.06 (25.6), answer_question typed by the student. A scripted model and fixed passages stand in for the
+"""Lab 08.04.06 (19.9), answer_question typed by the student. A scripted model and fixed passages stand in for the
 real ones here, and only here. The lab's own pytest run stays under its __main__ guard."""
 
 import runpy

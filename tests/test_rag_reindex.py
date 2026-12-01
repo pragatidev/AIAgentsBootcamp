@@ -1,4 +1,4 @@
-"""Index plumbing (23.2, 23.8): stable chunk ids, index_meta.json, refresh one changed file, one index per scope.
+"""Index plumbing (7.10, 7.13): stable chunk ids, index_meta.json, refresh one changed file, one index per scope.
 
 A hashing embedder that counts its calls stands in for the real one, here only. No Ollama.
 """

@@ -1,5 +1,5 @@
 # %%
-"""Lab 23.6: bind the FAISS retrieve tool on the DataFlow desk.
+"""Lab 8.1: bind the FAISS retrieve tool on the DataFlow desk.
 
 What we build: you type the retrieve tool, put it on the DataFlow desk next to the order lookup with
 create_agent, and send three tickets through the desk: a policy question, an order id and a thank you. Then

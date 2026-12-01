@@ -1,13 +1,13 @@
 # %%
-"""Lab 25.5: RAG evals on the DataFlow question file.
+"""Lab 19.8: RAG evals on the DataFlow question file.
 
 What we build: you type the small function that scores one answer on refusal: did it refuse with the house
 sentence, was that right for this row, is it a fluent miss (an answer to a question the knowledge base does
 not cover), or an over-refusal (a refusal on a row that has an answer). You check it on five answers with
 the real judge, then run the twelve DataFlow questions through two desks, one that retrieves and answers
-every time and Section 24's graph that grades and can refuse, and read the table.
+every time and Section 19's graph that grades and can refuse, and read the table.
 
-What you learn: 25.3's idea, measured. Refusing on empty is worth something only when you can count it, so
+What you learn: 19.6's idea, measured. Refusing on empty is worth something only when you can count it, so
 the fluent miss becomes a number per desk; the grader has a price you can read in the latency, token and
 call columns. And the limits you see: the judge is the desk's own model, a passage judge cannot score a
 lookup, and a refusal in the model's own words does not count as the house refusal.

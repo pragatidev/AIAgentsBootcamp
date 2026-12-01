@@ -1,4 +1,4 @@
-"""Lab 08.02.04 (23.4), check_dimension typed by the student. Never starts Docker: subprocess, Postgres and the store
+"""Lab 08.02.04 (7.12), check_dimension typed by the student. Never starts Docker: subprocess, Postgres and the store
 are stood in for here, and only here, with a hashing embedder and a scripted tool model."""
 
 import importlib

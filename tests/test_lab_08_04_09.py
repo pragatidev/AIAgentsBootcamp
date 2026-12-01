@@ -1,4 +1,4 @@
-"""Lab 08.04.09 (25.9), trace_totals typed by the student. A scripted LangChain chat model (so the tracer and the meter
+"""Lab 08.04.09 (extra), trace_totals typed by the student. A scripted LangChain chat model (so the tracer and the meter
 see real model calls) and fixed passages stand in for the real ones here, and only here."""
 
 import runpy

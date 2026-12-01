@@ -1,4 +1,4 @@
-"""Hybrid search and rerank (24.7). Hand-ranked lists, the real troubleshooting guide, a scripted model here only. No Ollama."""
+"""Hybrid search (8.6) and rerank (extra). Hand-ranked lists, the real troubleshooting guide, a scripted model here only. No Ollama."""
 
 import importlib
 import inspect

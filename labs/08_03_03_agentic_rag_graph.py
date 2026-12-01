@@ -1,12 +1,12 @@
 # %%
-"""Lab 24.3: build the DataFlow agentic RAG graph.
+"""Lab 19.3: build the DataFlow agentic RAG graph.
 
 What we build: you type the grade node, plug it into the DataFlow agentic RAG graph, and print the graph's
 nodes and edges so you see grade sitting between retrieve and generate. Then the lamp return question runs
 twice: once on the customer pages, once on the whole knowledge base where the employee handbook can come
 back. Then you break your grade so it keeps everything, and read what ends up cited.
 
-What you learn: 24.1 and 24.2 made real. Route, retrieve, grade, generate and cite are nodes on one graph,
+What you learn: 19.1 and 19.2 made real. Route, retrieve, grade, generate and cite are nodes on one graph,
 the model from config makes every decision, and grade reads each passage next to the question and drops
 the near miss before generate can use it. Nearest is a distance, not an answer, and grading costs one model
 call per passage.

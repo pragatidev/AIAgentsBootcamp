@@ -1,4 +1,4 @@
-"""Scope before the search (23.9, 23.10): the envelope decides the folders, the model cannot widen them.
+"""Scope before the search (8.2, 8.3): the envelope decides the folders, the model cannot widen them.
 
 A scripted tool model and a hashing embedder stand in for the real ones, here only. No Ollama.
 """

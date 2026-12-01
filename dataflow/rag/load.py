@@ -32,7 +32,7 @@ PDF_SUFFIXES = {".pdf"}
 WORD_SUFFIXES = {".docx"}
 OFFICE_SUFFIXES = PDF_SUFFIXES | WORD_SUFFIXES
 
-# Office files for lab 22.6, rendered from a customer-facing page. Outside the
+# Office files for lab 7.8, rendered from a customer-facing page. Outside the
 # knowledge base and the wiki, so no default load and no index includes them.
 DOCUMENTS_DIR = ROOT / "dataflow" / "documents"
 

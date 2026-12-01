@@ -1,4 +1,4 @@
-"""Lab 08.03.07 (24.7), reciprocal_rank_fusion typed by the student. A hashing index and a scripted tool model stand
+"""Lab 08.03.07 (8.6), reciprocal_rank_fusion typed by the student. A hashing index and a scripted tool model stand
 in for the real ones here, and only here. Skips with a reason where rank-bm25 is not installed."""
 
 import importlib

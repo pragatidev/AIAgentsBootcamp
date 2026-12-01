@@ -59,7 +59,7 @@ def support_spans(answer: str, passages: list[dict[str, Any]]) -> list[dict[str,
 
     A sentence that shares no content word with any passage is flagged
     "unsupported". A check a reviewer can read, not a judge: the faithfulness
-    judge of 25.5 stays the semantic check.
+    judge of 19.8 stays the semantic check.
     """
     rows: list[dict[str, Any]] = []
     for sentence in _sentences(answer):

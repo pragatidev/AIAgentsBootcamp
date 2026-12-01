@@ -1,4 +1,4 @@
-"""Lab 08.02.02 (23.2), build_faiss_index typed by the student. A hashing embedder stands in for the real one here, and only here."""
+"""Lab 08.02.02 (7.10), build_faiss_index typed by the student. A hashing embedder stands in for the real one here, and only here."""
 
 import importlib
 import runpy

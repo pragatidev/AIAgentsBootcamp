@@ -1,4 +1,4 @@
-"""Lab 08.04.07 (25.7), line_span typed by the student. A scripted model and the real refund chunk stand in for the
+"""Lab 08.04.07 (extra), line_span typed by the student. A scripted model and the real refund chunk stand in for the
 model and the index here, and only here."""
 
 import runpy

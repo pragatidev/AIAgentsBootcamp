@@ -1,5 +1,5 @@
 # %%
-"""Lab 24.7: find a DataFlow error code with hybrid search.
+"""Lab 8.6: find a DataFlow error code with hybrid search.
 
 What we build: the DataFlow troubleshooting guide lists its errors by code. For every code in it, we ask
 "What does error <code> mean and how do I fix it?" and print where the chunk holding that code ranks three

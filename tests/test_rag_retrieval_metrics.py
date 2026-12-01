@@ -1,4 +1,4 @@
-"""Retrieval alone (25.8) and the refusal axis (25.5). Hand-made passages and a scripted judge, here only. No Ollama."""
+"""Retrieval alone (extra) and the refusal axis (19.8). Hand-made passages and a scripted judge, here only. No Ollama."""
 
 import pytest
 

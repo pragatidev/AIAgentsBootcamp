@@ -1,4 +1,4 @@
-"""pgvector reached from retrieve (23.3, 23.4): the deployment picks the store, the scope is a filter in the query.
+"""pgvector reached from retrieve (7.11, 7.12): the deployment picks the store, the scope is a filter in the query.
 
 Fake stores and a hashing embedder stand in here only. The live round trip skips unless Postgres answers.
 """

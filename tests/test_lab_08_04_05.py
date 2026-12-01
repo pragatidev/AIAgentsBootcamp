@@ -1,4 +1,4 @@
-"""Lab 08.04.05 (25.5), refusal_scores typed by the student. A scripted model, a scripted judge and a hashing index
+"""Lab 08.04.05 (19.8), refusal_scores typed by the student. A scripted model, a scripted judge and a hashing index
 stand in for the real ones here, and only here."""
 
 import importlib

@@ -1,15 +1,15 @@
 # %%
-"""Lab 22.6: load a PDF and a Word file without losing their headings.
+"""Lab 7.8: load a PDF and a Word file without losing their headings.
 
 What we build: the DataFlow user guide exists three ways, the markdown page in the knowledge base and a PDF
 and a Word file rendered from it under dataflow/documents/ (no fact added). You type the Word loader, then
 load all three side by side: the markdown by heading, the PDF twice (the library's PyPDFLoader, and our
 load_pdf, which reads the PDF's bookmarks), and the Word file with your loader. No model and no key.
 
-What you learn: 22.2's idea on the file types a company has. A loader decides what a document is: the
+What you learn: 7.4's idea on the file types a company has. A loader decides what a document is: the
 library PDF loader gives you pages, so a heading is just a line on a page and a citation can name only the
 page; a Word file keeps its headings as styles, and a PDF keeps them as bookmarks, so a loader that reads
-them gives each section its heading path, the shape every citation in Section 25 prints.
+them gives each section its heading path, the shape every citation in Section 8 prints.
 
 What will be true on your screen: the document count and first metadata of each load, the library PDF
 loader's pages with no h2, and three checks: pdf_headings_match_markdown True, word_headings_match_markdown

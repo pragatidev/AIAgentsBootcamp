@@ -1,12 +1,12 @@
 # %%
-"""Lab 24.5: add corrective RAG to the DataFlow graph.
+"""Lab 19.5: add corrective RAG to the DataFlow graph.
 
 What we build: you type the one function that decides what the DataFlow graph does after it grades a
 search: answer, search again in better words, or say it does not know. You check it on six states before any
 model runs, then give it to the graph and watch both grade passes on a badly phrased question, and the
 refusal on a question the knowledge base does not cover. Then you break it so the loop has no exit.
 
-What you learn: 24.4's idea made real. When the graded set is bad, correct the search, not the answer;
+What you learn: 19.4's idea made real. When the graded set is bad, correct the search, not the answer;
 rewrite once, refuse after that, and the cap is what makes the refuse edge reachable. The run carries a
 recursion limit of 12 because LangGraph's own default here is 10007 steps.
 

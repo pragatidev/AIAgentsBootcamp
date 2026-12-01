@@ -1,5 +1,5 @@
 # %%
-"""Lab 25.9: a retrieve on a trace, and cost and latency per question.
+"""Extra: a retrieve on a trace, and cost and latency per question.
 
 What we build: one DataFlow question runs through the graph with the local tracer on, which writes one line
 per span: each graph step with its time and each model call with its tokens. You type the function that

@@ -1,5 +1,5 @@
 # %%
-"""Lab 23.2: index the DataFlow corpus in FAISS.
+"""Lab 7.10: index the DataFlow corpus in FAISS.
 
 What we build: we turn the customer side of the DataFlow corpus (the customer facing pages, the business
 data and the wiki) into a FAISS index on disk. You type the function that chunks, embeds every chunk with
@@ -7,9 +7,9 @@ the course embedder and saves it; it writes to its own folder, faiss_index_lab, 
 becomes the desk's index. Then one billing question, a width check, and the desk's own customer index with
 the manifest that says what built it.
 
-What you learn: 23.1's idea made real. An embedding puts meaning in a vector, so a question in words lands
+What you learn: 7.9's idea made real. An embedding puts meaning in a vector, so a question in words lands
 next to a csv row; one embedder must build the index and embed every query, and the width check is how
-you know; and the metadata from 22.3 rides inside the index, or the citation is gone.
+you know; and the metadata from 7.5 rides inside the index, or the citation is gone.
 
 What will be true on your screen: the embedder read off the object, chunk_count from the index itself,
 index_dimension and embedder_dimension with same_width True, the billing question's top hit with its
@@ -38,7 +38,7 @@ LAB_INDEX_DIR = INDEX_DIR.parent / "faiss_index_lab"
 # %%
 # TYPE THIS: build_faiss_index. The signature and docstring are given; you type the body.
 # Its finished copy is dataflow/rag/faiss_index.py, which also gives every chunk a stable id and writes
-# index_meta.json (lab 23.8 uses both).
+# index_meta.json (lab 7.13 uses both).
 def build_faiss_index(docs: list[Document], chunker: str = "heading", index_dir: Path | None = None, embeddings=None) -> FAISS:
     """Chunk the documents, embed every chunk with one embedder (config's when none is passed), keep each chunk's metadata, save to index_dir when it is set, and return the index."""
     embeddings = embeddings or config.get_embeddings()

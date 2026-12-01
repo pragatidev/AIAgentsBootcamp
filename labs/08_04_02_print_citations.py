@@ -1,12 +1,12 @@
 # %%
-"""Lab 25.2: print citations on a DataFlow answer.
+"""Lab 8.5: print citations on a DataFlow answer.
 
 What we build: you type the small function that turns a passage's metadata into a citation line, and code
 prints a Sources block under the create_agent desk's reply from the passages its retrieve tool returned.
 Three questions: a refund question from a support lead (every folder), the same question from a customer,
 and a price question that cites a row of a csv. Then you break the row on purpose.
 
-What you learn: 25.1's idea made real. A citation is the file and the place in the file, carried as
+What you learn: 8.4's idea made real. A citation is the file and the place in the file, carried as
 metadata from the loader through the retrieve tool and printed by code, never written by the model; which
 files a desk may cite is decided by the caller's scope. Nothing grades a passage on this desk, so Sources
 lists every passage the tool returned, used or not: the limit the grading graph fixes after LangGraph.

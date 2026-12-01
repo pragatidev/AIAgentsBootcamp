@@ -1,4 +1,4 @@
-"""PDF and Word loaders (22.6). The known answer is the markdown page the two files were rendered from. No model."""
+"""PDF and Word loaders (7.8). The known answer is the markdown page the two files were rendered from. No model."""
 
 import importlib.util
 import re

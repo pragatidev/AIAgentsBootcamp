@@ -1,4 +1,4 @@
-"""Lab 08.03.03 (24.3), the grade node typed by the student. A scripted model and fixed passages stand in for the
+"""Lab 08.03.03 (19.3), the grade node typed by the student. A scripted model and fixed passages stand in for the
 real ones here, and only here."""
 
 import runpy

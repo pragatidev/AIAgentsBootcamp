@@ -1,5 +1,5 @@
 # %%
-"""Lab 25.7: cite the lines, not just the file.
+"""Extra: cite the lines, not just the file.
 
 What we build: you type the small function that turns a chunk's character offset in its file into the
 first and last line it covers. Every chunk of a text file already records that offset, so the citation can
@@ -7,10 +7,10 @@ say "lines 160 to 168" and a reviewer opens the file there. Then the refund ques
 support-agent desk with span citations on, and you plant one sentence the passages do not support to see
 the claims check flag it.
 
-What you learn: 25.1's idea taken one step further. A file and a heading say where to look; lines say what
+What you learn: 8.4's idea taken one step further. A file and a heading say where to look; lines say what
 to read. Lines come from the loader and the chunker, never from the model, and a sentence that shares no
 word with any passage the answer was allowed to use is flagged in code. That check is a reviewer's aid, not
-a judge: Section 25.5's judge stays the semantic check.
+a judge: Lab 19.8's judge stays the semantic check.
 
 What will be true on your screen: three guide chunks with your line numbers beside the chunker's and
 lines_match True, the refund section's lines opened from the file, the reply with its Sources lines and its

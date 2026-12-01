@@ -1,15 +1,15 @@
 # %%
-"""Lab 25.8: measure retrieval alone, recall at k and MRR, and the golden set behind it.
+"""Extra: measure retrieval alone, recall at k and MRR, and the golden set behind it.
 
 What we build: you type the function that scores one question's retrieval: where the expected file ranks in
 the top five passages, recall at 1, 3 and 5, and MRR. The twelve DataFlow questions then go through the
 support-agent desk's retrieve with the embedder and no chat model, dense first and then hybrid, and you read
-the table beside the one number Section 25.5 printed for retrieval.
+the table beside the one number Lab 19.8 printed for retrieval.
 
 What you learn: retrieval is a stage you can measure without a model in the loop, cheaply and the same on
 every run for a fixed index. A rank metric says how high the right file sits, not just whether it showed
 up. And a metric must leave out what it cannot score: the five refuse and lookup rows name no file, so
-they are left out, never counted as hits; 25.5's context_recall counts them as 1 by definition, and Section
+they are left out, never counted as hits; 19.8's context_recall counts them as 1 by definition, and Section
 29's floors gate on that one as it is. eval/QUESTIONS.md writes down why each row exists.
 
 What will be true on your screen: one line per scored row (its rank and the four numbers) for dense and for

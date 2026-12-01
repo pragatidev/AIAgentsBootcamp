@@ -1,4 +1,4 @@
-"""Lab 08.02.06 (23.6), the retrieve tool typed by the student. A scripted tool model and a hashing index stand in
+"""Lab 08.02.06 (8.1), the retrieve tool typed by the student. A scripted tool model and a hashing index stand in
 for the real ones here, and only here."""
 
 import importlib
