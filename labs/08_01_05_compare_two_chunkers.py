@@ -1,12 +1,12 @@
 # %%
-"""Lab 22.5: compare two chunkers on one DataFlow policy question.
+"""Lab 7.7: compare two chunkers on one DataFlow policy question.
 
 What we build: we cut the DataFlow support procedures file two ways, by character count at three sizes and
 by heading, count the orphans each cut leaves, and you type the heading cut yourself. Then both cuts answer
-one question in a small in-memory FAISS index (Section 23 builds the real one): how fast must a P0 ticket
+one question in a small in-memory FAISS index (Lab 7.10 builds the real one): how fast must a P0 ticket
 get a first response for an Enterprise customer.
 
-What you learn: 22.4's idea made real. A chunk size is a measurement, an orphan is a fact cut away from its
+What you learn: 7.6's idea made real. A chunk size is a measurement, an orphan is a fact cut away from its
 name, and a cut that writes the heading path into each piece keeps the name with the fact. And nearest is not
 right: FAISS here returns an L2 distance, lower is nearer, and the wrong passage can sit nearer the question.
 
@@ -49,7 +49,7 @@ print("first_orphan_at_300", first_orphan.page_content.splitlines()[0])
 
 # %%
 # TYPE THIS: chunk_by_heading. The signature and docstring are given; you type the body.
-# Its finished copy is dataflow/rag/chunk.py, which builds every index in Sections 23 to 25.
+# Its finished copy is dataflow/rag/chunk.py, which builds the indexes for the rest of the RAG work.
 def chunk_by_heading(docs: list[Document]) -> list[Document]:
     """Heading cut for markdown. Recursive fallback for the rest. Prepends the heading path as the first line of each chunk so the embedder sees the section name with the fact."""
     splitter = MarkdownHeaderTextSplitter(headers_to_split_on=HEADER_SPLIT, strip_headers=True)

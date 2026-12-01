@@ -1,13 +1,13 @@
 # %%
-"""Lab 22.3: load the DataFlow knowledge base.
+"""Lab 7.5: load the DataFlow knowledge base.
 
 What we build: you type the two small functions that load one file, one that picks the loader by the file's
 type (a text page whole, a csv one document per row, a json file one per record) and one that stamps every
 document with where it came from, then you load every file under the knowledge base and the wiki with them.
 No model and no key in this lab; it runs with Ollama off.
 
-What you learn: the loader decides the unit of meaning, and the source survives loading. Section 23's
-retrieve scope reads the folder on every document, and Section 25's citations read the path and the row.
+What you learn: the loader decides the unit of meaning, and the source survives loading. Section 8's
+retrieve scope reads the folder on every document, and its citations read the path and the row.
 
 What will be true on your screen: file_count 21 and document_count 272, the files by suffix and the
 documents by folder, the first billing csv row with its source, row 0 and folder, jq_installed False and

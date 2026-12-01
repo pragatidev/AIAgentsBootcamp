@@ -1,4 +1,4 @@
-"""Lab 08.01.03 (22.3), stamp and load_one typed by the student. No model, no embedder, no network."""
+"""Lab 08.01.03 (7.5), stamp and load_one typed by the student. No model, no embedder, no network."""
 
 import runpy
 from pathlib import Path

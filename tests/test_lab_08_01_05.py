@@ -1,4 +1,4 @@
-"""Lab 08.01.05 (22.5), chunk_by_heading typed by the student. A hashing embedder stands in for the real one here, and only here."""
+"""Lab 08.01.05 (7.7), chunk_by_heading typed by the student. A hashing embedder stands in for the real one here, and only here."""
 
 import runpy
 from pathlib import Path
