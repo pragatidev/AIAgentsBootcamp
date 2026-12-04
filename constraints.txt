@@ -19,5 +19,7 @@ python-docx==1.2.0
 # The MCP labs and captures of Section 28 ran on these, read from the installed packages on 2026-11-13.
 mcp==2.2.0
 fastmcp==4.0.3
+# The MCP labs and captures of Sections 28 and 29 ran on this, read from the installed packages on 2026-11-13. Lab 29.2 prints it.
+uvicorn==0.54.0
 # The Deep Agents tests check this version, read from the installed packages on 2026-11-30.
 deepagents==0.7.13

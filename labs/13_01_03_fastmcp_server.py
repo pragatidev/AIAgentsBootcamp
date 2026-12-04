@@ -1,9 +1,9 @@
 # %%
 """Lab 28.5: write a FastMCP server for the DataFlow order lookup.
 
-What we build: the orders team's server and its first tool. You type lookup_order, with its docstring,
-its type hints and the guard that answers a typed miss for any table but orders, and register it on a
-server of your own with a read-only annotation. Then a client calls it in process.
+What we build: the orders team's server and its first tool. You type the body of lookup_order, with the
+guard that answers a typed miss for any table but orders. Its given decorator, signature and docstring
+register it on a server of your own with a read-only annotation. Then a client calls it in process.
 
 What you learn: FastMCP turns a plain Python function into an MCP tool. The docstring becomes the
 description the model reads, the type hints become the input schema, the returned dict becomes
