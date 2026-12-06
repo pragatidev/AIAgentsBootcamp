@@ -228,14 +228,14 @@ PRICE_PER_MTOK_OUT = _price("PRICE_PER_MTOK_OUT")
 #                    and one warning line says so.
 #   reasoning=True   thinking on.
 #   left out         the model's own default, exactly as before.
-# Which model takes which value comes from each provider's docs, read 2026-11-15.
+# Which model takes which value comes from each provider's docs, read 2026-11-15 (gpt-6.2: 2026-12-06).
 _pick_chat_model = get_chat_model
 _warned_thinking: set[str] = set()
 
-# OpenAI. Older GPT-4 and GPT-3.5 models have no thinking to switch. gpt-6-astra and gpt-6.1-sol list
-# low as their lowest effort, no "none"; every other model gets "none".
+# OpenAI. Older GPT-4 and GPT-3.5 models have no thinking to switch. gpt-6-astra, gpt-6.1-sol, gpt-6.2-astra
+# and gpt-6.2-sol refuse "none", so low is their lowest effort; every other model gets "none".
 _OPENAI_NO_THINKING = ("gpt-4", "gpt-3.5", "chatgpt-4o")
-_OPENAI_LOWEST_IS_LOW = ("gpt-6-astra", "gpt-6.1-sol", "o1", "o3", "o4")
+_OPENAI_LOWEST_IS_LOW = ("gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-astra", "gpt-6.2-sol", "o1", "o3", "o4")
 # The first GPT-5 models (gpt-5, gpt-5-mini, gpt-5-nano) came before "none"; "minimal" is their least.
 # gpt-5.1 and later take "none", so only "gpt-5" itself and "gpt-5-..." match here, never "gpt-5.1".
 _OPENAI_LOWEST_IS_MINIMAL = ("gpt-5-",)
