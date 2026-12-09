@@ -8,10 +8,14 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 00_03_setup_check.py             python, venv, git branch, pytest exit
 00_04_keys_and_config.py         local model call, hosted skip or hosted then local
 00_05_notebook_twin_demo.py      three cells so the twin shows cells
+01_03_next_token_candidates.py   logprobs on /api/chat: picked token, five candidates, temperature 1
 01_04_tokens_and_window.py       tiktoken plus usage_metadata, window, spill
 01_06_first_raw_api_call.py      OpenAI SDK against Ollama /v1, then LangChain
 01_08_structured_output_raw.py   Pydantic TicketClass, one failure, one retry
+01_09_schema_the_server_holds.py  schema in format, response_format, with_structured_output; label-left-out break
 01_10_raw_tool_call.py           tools list, raw tool_calls, run, blank description
+01_11_when_the_call_fails.py     dead port, timeout, bad key, stand-in 429 with SDK and own retry
+01_12_same_call_hosted_key.py    Anthropic raw call and LangChain on your key, usage beside Ollama's; no key skips
 01_14_swap_the_model.py          same agent code, two model ids, same shape
 02_03_scratch_agent.py           the loop typed as a function, CAP 8, TC-1001
 02_04_second_tool.py             two tools, the model's choices, unknown-tool break

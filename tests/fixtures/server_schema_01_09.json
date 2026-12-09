@@ -1,0 +1,62 @@
+{
+ "_source": "one real run of labs/01_09_schema_the_server_holds.py on qwen3:8b, Ollama 0.40.21, 2026-12-09; replies verbatim",
+ "native": {
+  "model": "qwen3:8b",
+  "created_at": "2026-12-09T11:48:55.9667923Z",
+  "message": {
+   "role": "assistant",
+   "content": "{\"category\": \"password\", \"priority\": \"medium\", \"user_id\": \"E-4101\", \"summary\": \"User forgot laptop password after long weekend, requesting password reset\"}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 8632957900,
+  "load_duration": 7795737200,
+  "prompt_eval_count": 54,
+  "prompt_eval_cached_count": 0,
+  "prompt_eval_duration": 199358000,
+  "eval_count": 41,
+  "eval_duration": 622583000
+ },
+ "openai_wire": {
+  "id": "chatcmpl-ELRWCDQ2LC2CMQPVG4AVUOEURK",
+  "object": "chat.completion",
+  "created": 1796816939,
+  "model": "qwen3:8b",
+  "system_fingerprint": "fp_ollama",
+  "choices": [
+   {
+    "index": 0,
+    "message": {
+     "role": "assistant",
+     "content": "{\"category\": \"password\", \"priority\": \"medium\", \"user_id\": \"E-4101\", \"summary\": \"User forgot laptop password after long weekend, requesting password reset\"}"
+    },
+    "finish_reason": "stop"
+   }
+  ],
+  "usage": {
+   "prompt_tokens": 54,
+   "prompt_tokens_details": {
+    "cached_tokens": 53
+   },
+   "completion_tokens": 41,
+   "total_tokens": 95
+  }
+ },
+ "break": {
+  "model": "qwen3:8b",
+  "created_at": "2026-12-09T11:49:07.19088Z",
+  "message": {
+   "role": "assistant",
+   "content": "{\"category\": \"access\", \"priority\": \"medium\", \"user_id\": \"E-4101\", \"summary\": \"User forgot laptop password after long weekend, requesting password reset\"}"
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 759812900,
+  "load_duration": 6296100,
+  "prompt_eval_count": 54,
+  "prompt_eval_cached_count": 53,
+  "prompt_eval_duration": 43866000,
+  "eval_count": 41,
+  "eval_duration": 705590000
+ }
+}

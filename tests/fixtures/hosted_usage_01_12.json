@@ -1,0 +1,75 @@
+{
+ "_source": "one real run of labs/01_12_same_call_hosted_key.py on claude-haiku-5-5 (Anthropic) and qwen3:8b (Ollama 0.40.21), 2026-12-09; the message id is replaced, no key or header is recorded",
+ "message": {
+  "model": "claude-haiku-5-5",
+  "id": "msg_removed",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+   {
+    "type": "text",
+    "text": "An AI agent is a system that uses an AI model to pursue goals by perceiving its environment, making decisions, and taking actions, often with tools and minimal human intervention."
+   }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+   "input_tokens": 24,
+   "cache_creation_input_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation": {
+    "ephemeral_5m_input_tokens": 0,
+    "ephemeral_1h_input_tokens": 0
+   },
+   "output_tokens": 56,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "service_tier": "standard",
+   "inference_geo": "global",
+   "speed": "standard"
+  },
+  "diagnostics": null
+ },
+ "langchain_usage": {
+  "input_tokens": 24,
+  "output_tokens": 52,
+  "total_tokens": 76,
+  "input_token_details": {
+   "cache_read": 0,
+   "cache_creation": 0,
+   "ephemeral_5m_input_tokens": 0,
+   "ephemeral_1h_input_tokens": 0
+  },
+  "output_token_details": {
+   "reasoning": 0
+  }
+ },
+ "ollama": {
+  "id": "chatcmpl-QLTXK4IVDE6GKJISY7LLWCK7KS",
+  "object": "chat.completion",
+  "created": 1796817090,
+  "model": "qwen3:8b",
+  "system_fingerprint": "fp_ollama",
+  "choices": [
+   {
+    "index": 0,
+    "message": {
+     "role": "assistant",
+     "content": "An AI agent is a system that perceives its environment and takes actions to maximize its chances of achieving its goals."
+    },
+    "finish_reason": "stop"
+   }
+  ],
+  "usage": {
+   "prompt_tokens": 28,
+   "prompt_tokens_details": {
+    "cached_tokens": 27
+   },
+   "completion_tokens": 24,
+   "total_tokens": 52
+  }
+ }
+}
