@@ -41,7 +41,7 @@ def watch(folder: Path, graph, once: bool = False, poll_seconds: float = 1.0):
     seen: set[str] = set()
     results: list[dict] = []
     while True:
-        for name in os.listdir(folder):
+        for name in sorted(os.listdir(folder)):
             if not name.endswith(".json") or name in seen:
                 continue
             seen.add(name)
