@@ -50,7 +50,7 @@ def write_gate() -> HumanInTheLoopMiddleware:
 # reset runs at once and writes its audit line, and python -m pytest tests/test_lab_05_14.py -q goes red
 # on the gate's names. Fix the spelling and run.
 
-chat = config.get_chat_model()
+chat = config.get_chat_model(reasoning=False)  # thinking off: on, a warm model can think to the 4096-token cap
 print("model", type(chat).__name__, getattr(chat, "model", None) or getattr(chat, "model_name", None))
 gate = write_gate()
 for name, rule in gate.interrupt_on.items():

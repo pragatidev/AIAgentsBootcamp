@@ -30,7 +30,7 @@ Use Python 3.13 from python.org's standalone installer; 3.11 and 3.12 also work,
 The DataFlow desk refuses when the knowledge base has nothing. It does not invent a policy. It does not write a refund until a named reviewer resumes the parked card.
 
 For labs that call a model, install Ollama and run `ollama pull qwen3:8b`. Models live in `config.py`. Never commit `.env`. Capstones: `labs/19_dataflow/starter`, `labs/19_research/starter`, `labs/19_talentflow/starter`.
-Part 16 compares agent frameworks: run `pip install -r requirements-frameworks.txt` once (CrewAI and AutoGen get their own venv, the steps are in that file).
+`requirements-frameworks.txt` is an optional extra that no lab in this course needs, so skip it. If you want the other agent frameworks anyway, the steps are in that file (CrewAI and AutoGen get their own venv).
 
 ## Layout
 

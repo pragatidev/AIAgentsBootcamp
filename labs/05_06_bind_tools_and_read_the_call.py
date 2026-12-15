@@ -33,7 +33,7 @@ tickets = (root / "techcorp" / "data" / "tickets.jsonl").read_text(encoding="utf
 ticket = next(row for row in map(json.loads, tickets) if row["ticket_id"] == "TC-1001")
 
 TOOLS = {t.name: t for t in (lookup_user, reset_password, grant_access)}
-model = config.get_chat_model()
+model = config.get_chat_model(reasoning=False)  # thinking off: on, a warm model can think to the 4096-token cap
 bound = model.bind_tools(list(TOOLS.values()))
 print("model", type(model).__name__, getattr(model, "model", None) or getattr(model, "model_name", None))
 print("ticket_id", ticket["ticket_id"])

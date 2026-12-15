@@ -89,7 +89,7 @@ for label, ctx, tool, args in (
     print("check", label, json.dumps(check(tool, args, ctx)))
 
 # %%
-chat = config.get_chat_model()
+chat = config.get_chat_model(reasoning=False)  # thinking off: on, a warm model can think to the 4096-token cap
 print("model", type(chat).__name__, getattr(chat, "model", None) or getattr(chat, "model_name", None))
 # write_gate first, PermissionGate after it: after_model hooks run last to first, so the rules answer
 # before the gate could park. region_prompt writes the desk's region into the system prompt.

@@ -1,6 +1,6 @@
-# Part 16 compares agent frameworks. Install this once, into the course venv, after requirements.txt:
+# An optional extra that no lab in this course needs. If you want it anyway, install it once into the course venv, after requirements.txt:
 #   pip install -r requirements-frameworks.txt
-# It covers the OpenAI Agents SDK lab and the Google ADK lab. LiteLLM is how ADK talks to Ollama.
+# It adds the OpenAI Agents SDK and the Google ADK. LiteLLM is how ADK talks to Ollama.
 #
 # CrewAI and AutoGen pin versions that clash with the course install (CrewAI wants mcp 1.x, AutoGen wants
 # protobuf 5.x) and with each other, so each gets its own small venv. From the repo root, on Windows:

@@ -61,7 +61,7 @@ ITERATED_PROMPT = DESK_SYSTEM_PROMPT.replace(TOOL_RULES_V1, TOOL_RULES_V2)
 # refusal rows still pass refusal_ok once the prompt stops asking for one shape. Take it off and run.
 print("changed_band", TOOL_RULES_V2)
 
-chat = config.get_chat_model()
+chat = config.get_chat_model(reasoning=False)  # thinking off: on, a warm model can think to the 4096-token cap
 print("model", type(chat).__name__, getattr(chat, "model", None) or getattr(chat, "model_name", None))
 # No gate on these desks, so the score sees the whole run; the audit line a reset writes holds no secret.
 desks = {

@@ -58,7 +58,7 @@ for label, ctx in (
 
 
 # %%
-chat = config.get_chat_model()
+chat = config.get_chat_model(reasoning=False)  # thinking off: on, a warm model can think to the 4096-token cap
 print("model", type(chat).__name__, getattr(chat, "model", None) or getattr(chat, "model_name", None))
 # The default desk: the write gate is on, and a parked run waits in memory for a decision.
 desk = build_techcorp_desk(model=chat)

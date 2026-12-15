@@ -60,7 +60,7 @@ def audit_lines() -> list[str]:
 
 
 def main() -> None:
-    chat = config.get_chat_model()
+    chat = config.get_chat_model(reasoning=False)  # thinking off: on, the reset ticket can think to the 4096-token cap
     print("model", type(chat).__name__, getattr(chat, "model", None) or getattr(chat, "model_name", None))
     # The desk as the package ships it: no middleware argument means the gate is on.
     desk = build_techcorp_desk(model=chat)
@@ -98,6 +98,27 @@ def main() -> None:
     lines = done.stdout.strip().splitlines()
     print("pytest", lines[-1] if lines else done.stderr.strip()[-200:])
     print("exit_code", done.returncode)
+    problem = what_went_wrong(desk, reset)
+    if problem:
+        print(problem)
+        raise SystemExit(1)
+
+
+def what_went_wrong(desk, reset: dict) -> str | None:
+    """None when the reset parked and came back with a reply. Otherwise one plain line: what happened, what to do."""
+    if reset["parked"] and reset["reply"].strip():
+        return None
+    first = "DESK RUN FAILED, even though pytest is green: pytest checks the code with a scripted model, not this run. "
+    messages = desk.get_state({"configurable": {"thread_id": "lab-4-26-reset"}}).values.get("messages") or []
+    meta = (getattr(messages[-1], "response_metadata", None) or {}) if messages else {}
+    if "length" in (meta.get("done_reason"), meta.get("finish_reason")) or meta.get("stop_reason") == "max_tokens":
+        return first + ("The model hit its reply limit before it asked for reset_password (with thinking on, the "
+                        "thinking alone can fill it). Check that line 63 says config.get_chat_model(reasoning=False), "
+                        "then run the lab again.")
+    if reset["parked"]:
+        return first + "The reset was approved, but the model's reply after it came back empty. Run the lab again."
+    return first + ("The model answered without asking for reset_password, so nothing parked for a person. "
+                    "Run the lab again; on the local model, run ollama stop qwen3:8b first.")
 
 
 if __name__ == "__main__":
