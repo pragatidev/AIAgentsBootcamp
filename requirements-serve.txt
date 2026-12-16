@@ -1,0 +1,27 @@
+# What the DataFlow service imports, and nothing only the labs need. The Dockerfile installs this file, not
+# requirements.txt, so the image carries the service and not the whole course (torch, Jupyter, Streamlit, Playwright).
+# Exact versions read from the course's green Python 3.11 venv on 2026-12-16. Change a pin only after the image is
+# rebuilt and the container answers health, a question, a park and an approve on the new version.
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn==0.54.0
+pydantic==2.12.5
+python-dotenv==1.2.4
+langchain==1.4.0
+langchain-core==1.6.2
+langchain-community==0.4.2
+langchain-text-splitters==1.2.0
+langchain-ollama==1.1.0
+langchain-openai==1.6.2
+langchain-anthropic==1.7.1
+langgraph==1.2.11
+langgraph-prebuilt==1.1.0
+langgraph-checkpoint==4.2.0
+langgraph-checkpoint-sqlite==3.1.1
+langgraph-checkpoint-postgres==3.1.2
+psycopg[binary,pool]==3.3.10
+psycopg-pool==3.3.4
+faiss-cpu==1.16.1
+tiktoken==0.14.0
+rank-bm25==0.2.2
+-c constraints.txt

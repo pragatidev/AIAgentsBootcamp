@@ -7,6 +7,7 @@ tool reads the actor.
 ## Rollback row
 
 | when | action | image tag |
+|---|---|---|
 | last bad deploy | retag previous and restart dataflow | dataflow-desk:previous |
 
 The live tag is `dataflow-desk:live`. The previous known-good tag is

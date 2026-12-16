@@ -15,6 +15,7 @@ services:
 
   dataflow:
     profiles: ["ship"]
+    image: dataflow-desk:${DATAFLOW_TAG:-live}
     build:
       context: .
       dockerfile: Dockerfile

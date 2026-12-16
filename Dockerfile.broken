@@ -1,7 +1,7 @@
 FROM python:3.11-slim
 WORKDIR /wrong
-COPY requirements.txt constraints.txt /app/
-RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY requirements-serve.txt constraints.txt /app/
+RUN pip install --no-cache-dir -r /app/requirements-serve.txt
 COPY . /app
 EXPOSE 8000
 ENV PYTHONUNBUFFERED=1

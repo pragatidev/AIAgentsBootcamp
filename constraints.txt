@@ -23,3 +23,9 @@ fastmcp==4.0.3
 uvicorn==0.54.0
 # The Deep Agents tests check this version, read from the installed packages on 2026-11-30.
 deepagents==0.7.13
+# The DataFlow service's web and Postgres packages (Sections 33 and 34), read from the course's Python 3.11 venv on 2026-12-16.
+fastapi==0.168.1
+starlette==1.10.0
+langgraph-checkpoint-postgres==3.1.2
+psycopg==3.3.10
+psycopg-pool==3.3.4
