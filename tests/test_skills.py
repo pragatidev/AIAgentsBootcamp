@@ -5,6 +5,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from dataflow.guardrails.allowlist import guard_tools
 from dataflow.graphs.rag_tool_cycle import build_rag_tool_cycle
 from dataflow.skills.loader import (
+    allowed_tools_of,
     load_body,
     load_reference,
     load_skills,
@@ -20,10 +21,7 @@ SKILL_MD = (
     "---\n"
     "name: refund-policy\n"
     "description: Use when a DataFlow ticket asks for a refund\n"
-    "allowed-tools:\n"
-    "  - lookup_order\n"
-    "  - retrieve\n"
-    "  - decline_refund\n"
+    "allowed-tools: lookup_order retrieve decline_refund\n"
     "---\n"
     "\n"
     "Read the ledger.\n"
@@ -34,8 +32,22 @@ def test_frontmatter_parses():
     meta, body = parse_frontmatter(SKILL_MD)
     assert meta["name"] == "refund-policy"
     assert "refund" in str(meta["description"])
-    assert meta["allowed-tools"] == ["lookup_order", "retrieve", "decline_refund"]
+    assert meta["allowed-tools"] == "lookup_order retrieve decline_refund"
+    assert allowed_tools_of(meta) == ["lookup_order", "retrieve", "decline_refund"]
     assert "Read the ledger" in body
+
+
+def test_allowed_tools_reads_the_spec_string_and_the_yaml_list_the_same(tmp_path):
+    listed = SKILL_MD.replace(
+        "allowed-tools: lookup_order retrieve decline_refund\n",
+        "allowed-tools:\n  - lookup_order\n  - retrieve\n  - decline_refund\n",
+    )
+    for name, text in (("spec", SKILL_MD), ("listed", listed)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "SKILL.md").write_text(text, encoding="utf-8")
+    both = [skill["allowed-tools"] for skill in load_skills(tmp_path)]
+    assert both == [["lookup_order", "retrieve", "decline_refund"]] * 2
+    assert load_skills()[0]["allowed-tools"] == ["lookup_order", "retrieve", "decline_refund"]
 
 
 def test_match_loads_refund_and_skips_billing():

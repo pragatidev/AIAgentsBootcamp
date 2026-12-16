@@ -54,6 +54,18 @@ def parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     return meta, body
 
 
+def allowed_tools_of(meta: dict[str, Any]) -> list[str]:
+    """allowed-tools as a list of names. The Agent Skills spec writes it as one
+    space-separated string; an older SKILL.md may use a YAML list. Both read the same.
+    It is a hint the agent reads, never a lock: the port is the lock."""
+    raw = meta.get("allowed-tools")
+    if isinstance(raw, str):
+        return [name for name in raw.split() if name]
+    if isinstance(raw, list):
+        return [str(name).strip() for name in raw if str(name).strip()]
+    return []
+
+
 def load_skills(root: str | Path | None = None) -> list[dict[str, Any]]:
     """L1: read every SKILL.md frontmatter under root."""
     base = Path(root) if root is not None else SKILLS_ROOT
@@ -62,6 +74,8 @@ def load_skills(root: str | Path | None = None) -> list[dict[str, Any]]:
         text = path.read_text(encoding="utf-8")
         meta, body = parse_frontmatter(text)
         skill = dict(meta)
+        if "allowed-tools" in meta:
+            skill["allowed-tools"] = allowed_tools_of(meta)
         skill["path"] = path
         skill["folder"] = path.parent
         skill["body"] = body

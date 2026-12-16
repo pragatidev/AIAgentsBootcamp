@@ -174,6 +174,7 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 13_03_07_server_allowlist.py  check_server typed; unlisted server refused, changed description refused until approved; names only lets it load
 13_03_09_audit_log.py       on_call_tool typed; one line per call, subject, traceparent, reason redacted; include_all logs the bearer token
 13_02_02_load_skill.py        refund loads, billing skips, vague description steals
+13_02_03_skill_in_deep_agent.py  the same Skill in create_deep_agent: what the model sees, and what it opens
 13_02_04_fat_vs_thin.py       fat vs thin tokens, L3 pointer brings the policy line
 13_02_06_three_doors.py       python, MCP, Skill traces; a planted Skill writes, allowed-tools stops nothing, the port does
 14_01_03_stream_streamlit.py  tokens then nodes; invoke waits; Streamlit page serves
