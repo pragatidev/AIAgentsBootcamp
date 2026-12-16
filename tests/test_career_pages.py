@@ -90,3 +90,37 @@ def _row_for(text: str, tool: str) -> str:
         if tool in line:
             return line
     return ""
+
+
+def test_the_spec_gate_names_exactly_the_actors_the_code_allows():
+    from harness.permissions import ALLOWED_REFUND_ACTORS
+
+    actor = re.compile(r"\b(?:reviewer-\d+|desk-lead)\b")
+    spec = (ROOT / "career" / "pm" / "spec.md").read_text(encoding="utf-8")
+    gate = spec.split("## Gate", 1)[1].split("\n## ", 1)[0]
+    assert set(actor.findall(gate)) == ALLOWED_REFUND_ACTORS
+    assert "harness/permissions.py" in gate
+    policy = (ROOT / "career" / "pm" / "gate_policy.md").read_text(encoding="utf-8")
+    assert set(actor.findall(policy)) == ALLOWED_REFUND_ACTORS
+
+
+def test_the_pm_pages_stand_on_files_a_fresh_clone_has():
+    for rel in ("career/pm/metrics.md", "career/pm/cost_model.md"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert "ops/cost_report.md" not in text, rel + " cites a git-ignored file"
+    metrics = (ROOT / "career" / "pm" / "metrics.md").read_text(encoding="utf-8")
+    assert "career/pm/task_success.py" in metrics
+    task_row = next(line for line in metrics.splitlines() if line.startswith("| task success"))
+    assert "faithfulness" not in task_row, "faithfulness is its own row, never task success"
+
+
+def test_task_success_counts_the_job_per_kind_on_the_fixture():
+    import subprocess
+    import sys
+
+    run = subprocess.run([sys.executable, "career/pm/task_success.py", "--fixture"], cwd=str(ROOT), capture_output=True,
+                         text=True, encoding="utf-8", timeout=300, check=False)
+    assert run.returncode == 0, run.stdout + run.stderr
+    lines = [line for line in run.stdout.splitlines() if line.startswith("task_success ")]
+    assert [line.split()[1] for line in lines] == ["policy", "lookup", "refuse", "park"]
+    assert "task_success lookup 4/4" in run.stdout

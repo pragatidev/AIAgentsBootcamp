@@ -27,7 +27,7 @@ Three lines.
 
 ## Gate
 
-issue_refund waits. Lookups never wait. The named reviewer is reviewer-1 (allow list in harness/permissions.py). desk-lead resumes when reviewer-1 is not the actor. The actor id rides on every resume.
+issue_refund waits. Lookups never wait. reviewer-1, reviewer-2 and desk-lead may resume a parked refund, and nobody else: that is the allow list in harness/permissions.py (ALLOWED_REFUND_ACTORS), and tests/test_career_pages.py fails if this line and that list ever differ. The actor id rides on every resume. Who resumes which card, how long a card may wait and what a resumer may change: career/pm/gate_policy.md.
 
 ## Done-when
 
