@@ -22,7 +22,7 @@ def test_lab_scripts_are_ignored_and_check_tests_are_not():
         assert (ROOT / "labs" / name).is_file()
         assert hook(ROOT / "labs" / name, None) is True
     for path in (
-        ROOT / "labs" / "19_dataflow" / "starter" / "check" / "test_desk.py",
+        ROOT / "labs" / "19_dataflow" / "starter" / "smoke.py",
         ROOT / "tests" / "test_smoke.py",
         ROOT / "labs",
     ):

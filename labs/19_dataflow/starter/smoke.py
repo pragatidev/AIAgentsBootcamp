@@ -15,6 +15,8 @@ for parent in [Path.cwd(), *HERE.parents]:
             sys.path.insert(0, str(parent))
         break
 
+# This is the door's own check: health, then a lookup, a refuse and a park through POST /run, with a fixture
+# playing the desk in app.py beside it. It never checks the agent. The smoke on the real model is deploy/smoke.py.
 DEFAULT_LOOKUP = "Where is order DF-1002? Tracking still says in transit."
 DEFAULT_REFUSE = "Do you sell coffee beans in the DataFlow shop?"
 DEFAULT_PARK = "Please refund order DF-1001. The desk lamp is unused."

@@ -1,9 +1,11 @@
-"""FastAPI door for the DataFlow capstone starter. Health plus POST /run."""
+"""A FastAPI door with a fixture desk behind it: health plus POST /run, for smoke.py beside it.
+
+The fixture answers from the ticket's words, so the smoke tests the door (the routes, the status codes, the reply's
+shape) and never the agent. The real desk's door is dataflow/serve/app.py; its smoke is deploy/smoke.py.
+"""
 
 from __future__ import annotations
 
-import os
-import uuid
 from typing import Any
 
 from dataflow.graphs.rag_graph import REFUSE_TEMPLATE
@@ -19,10 +21,6 @@ except ImportError:
 
 def health() -> dict:
     return {"ok": True, "service": "dataflow"}
-
-
-def use_fixture_model() -> bool:
-    return os.environ.get("DATAFLOW_UI_MODEL", "").strip().lower() == "fixture"
 
 
 def fixture_reply(question: str) -> dict[str, Any]:
@@ -51,7 +49,7 @@ def fixture_reply(question: str) -> dict[str, Any]:
         }
     if "df-100" in q or "order" in q:
         return {
-            "answer": "Order DF-1002 is in_transit. Item: standing desk.",
+            "answer": "Order DF-1002 is in_transit. Item: USB-C hub.",
             "refuse": False,
             "parked": False,
             "route": "lookup",
@@ -66,34 +64,9 @@ def fixture_reply(question: str) -> dict[str, Any]:
     }
 
 
-def real_reply(question: str) -> dict[str, Any]:
-    from config import get_chat_model
-
-    from graph import run_ticket
-
-    out = run_ticket(question, model=get_chat_model(), thread_id="door-" + uuid.uuid4().hex)
-    reply = str(out.get("reply") or out.get("answer") or "")
-    parked = bool(out.get("parked"))
-    refused = "I do not have that in the knowledge base" in reply
-    route = str(out.get("route") or "")
-    if parked:
-        route = "refund"
-    elif refused:
-        route = "refuse"
-    return {
-        "answer": reply,
-        "refuse": refused,
-        "parked": parked,
-        "route": route,
-        "thread_id": "door",
-        "payload": out.get("payload"),
-    }
-
-
 def desk_reply(question: str) -> dict[str, Any]:
-    if use_fixture_model():
-        return fixture_reply(question)
-    return real_reply(question)
+    """The fixture desk, always: this door has no real desk behind it."""
+    return fixture_reply(question)
 
 
 def _build_app():

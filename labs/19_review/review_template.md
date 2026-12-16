@@ -1,62 +1,55 @@
-# Peer review template
+# Capstone review
 
-Swap repos with a classmate. Clone theirs. Score the five rows. A review that only says "looks good" fails.
+A review is a run, not an opinion. Run the clone bar on one capstone from a fresh clone, then write one pass and one miss,
+each with its evidence. A review that only says "looks good" is what a reviewer writes when they did not clone.
 
-## README
+Whose capstone: a classmate's, if they shared their repo with you. Otherwise your own, cloned fresh into a new folder and
+read as a stranger would read it.
 
-Does a stranger get from clone to running in minutes? Note the model choice and the cost-free path.
+Save the review as `CAPSTONE_REVIEW.md` in your own notes, and paste it into the assignment's answer box.
 
-Pass or miss:
+## The repo and the commit
 
-Evidence (quote a line or name a hole):
+Repo (URL or folder):
 
-## Smoke
+Commit the bar printed:
 
-Did `deploy/smoke.py` (or the starter smoke) run on a fresh clone with no key?
+## The scorecard
 
-Pass or miss:
+Run the bar from your own copy of the course repo, and paste its scorecard whole, from `scorecard` to `lamps lit`:
 
-Evidence (paste the last line of the run):
+```
+python scripts/clone_bar.py <the repo's URL or folder>
+```
 
-## Golden set
+```
+(the scorecard)
+```
 
-Is there a golden set, a command that scores it, and a threshold a stranger can read?
+A row the bar skipped on your machine (no model answering, no Docker) is not the author's miss. Say why it skipped.
 
-Pass or miss:
+## Row 1: the spec at the top of CAPSTONE.md
 
-Evidence:
+Does it open with the spec: the job, the tools with read or write, the stop, the gate, done-when, each naming its file?
+Does it say when this agent is the wrong tool? A spec with no honest when-not is a miss.
 
-## The refuse line
+Pass or miss (decide before you write the evidence):
 
-Where does the desk say no when the knowledge base has nothing? Quote the line. If they invent a policy, that is a miss.
+Evidence (quote a line):
 
-Pass or miss:
+## Row 9: the author's own change
 
-Evidence (the refuse line, or the fluent miss):
+Does the commit or branch the toml names go through every ring: the tool or page, a golden row, a test, the smoke, the
+image?
 
-## The honest when-not
+Pass or miss (decide before you write the evidence):
 
-Do they say when this agent is the wrong tool? A chatbot clone with no when-not is a miss.
-
-Pass or miss:
-
-Evidence:
+Evidence (name the files, the row or the commit):
 
 ## One pass
 
-The strongest thing this repo does:
+The strongest row, with a line quoted or the row named:
 
 ## One miss
 
-The one hole you would fix before a hiring manager clones:
-
-## Clone command that ran
-
-Paste the exact command you ran, and its last line.
-
-```
-git clone ...
-pytest -q
-```
-
-Last line:
+The one thing you would fix first before a hiring manager clones, with a line quoted or the row named:

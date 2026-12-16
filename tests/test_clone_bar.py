@@ -10,7 +10,6 @@ import importlib.util
 import socket
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -202,14 +201,3 @@ def test_a_repo_without_the_toml_is_refused(tmp_path, capsys):
         subprocess.run(["git", *args], cwd=str(repo), check=True, capture_output=True)
     assert clone_bar.main([str(repo)]) == 1
     assert "clone_bar.toml is not in the clone" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize("rel", ["clone_bar.toml"])
-def test_the_course_tomls_name_every_row_the_bar_runs(rel):
-    spec = tomllib.loads((ROOT / rel).read_text(encoding="utf-8"))
-    assert spec["commands"]["test"] and spec["commands"]["smoke"]
-    assert spec["serve"]["command"] and spec["guarantee"]["test"] and spec["golden"]["command"]
-    assert spec["gate"].get("test") or (spec["gate"]["writes"] == "none" and spec["gate"]["why"])
-    assert spec["compose"]["up"] and spec["compose"]["down"]
-    assert (ROOT / spec["readme"]).is_file()
-    assert clone_bar.read_baseline(ROOT / spec["golden"]["baseline"]).keys() == {"date", "commit", "model"}

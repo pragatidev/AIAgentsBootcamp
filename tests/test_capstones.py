@@ -1,12 +1,15 @@
-"""Section 48 capstone starters. Fixture model only. No live key."""
+"""The capstones: the root README stays short, every clone_bar.toml names the bar's rows, the review is the bar.
+
+A capstone lives in your fork with CAPSTONE.md and a clone_bar.toml, and scripts/clone_bar.py checks it on a fresh
+clone (tests/test_clone_bar.py tests the bar itself). No model, no key.
+"""
 
 from __future__ import annotations
 
 import importlib.util
-import os
-import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -14,112 +17,21 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 
-STARTERS = {
-    "dataflow": ROOT / "labs" / "19_dataflow" / "starter",
-    "research": ROOT / "labs" / "19_research" / "starter",
-    "talentflow": ROOT / "labs" / "19_talentflow" / "starter",
-}
-SOLUTIONS = {
-    "dataflow": ROOT / "labs" / "19_dataflow" / "solution",
-    "research": ROOT / "labs" / "19_research" / "solution",
-    "talentflow": ROOT / "labs" / "19_talentflow" / "solution",
-}
-
 FOUR_FILES = ("readme", "smoke", "golden", "fastapi")
-TEMPLATE_ROWS = (
-    "README",
-    "Smoke",
-    "Golden set",
-    "The refuse line",
-    "The honest when-not",
-)
 
 
-def count_todo(folder: Path) -> int:
-    n = 0
-    for path in folder.rglob("*"):
-        if not path.is_file():
-            continue
-        if path.suffix.lower() not in {".py", ".md"}:
-            continue
-        if "__pycache__" in path.parts:
-            continue
-        n += path.read_text(encoding="utf-8").count("TODO")
-    return n
+def committed_tomls() -> list[str]:
+    out = subprocess.run(["git", "ls-files", "*clone_bar.toml"], cwd=str(ROOT), capture_output=True, text=True,
+                         check=False).stdout
+    return sorted(line for line in out.splitlines() if line.strip()) or ["clone_bar.toml"]
 
 
-def load_module(path: Path, name: str):
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def test_each_starter_imports_and_has_todos(capsys):
-    dataflow = load_module(
-        STARTERS["dataflow"] / "graph.py", "capstone_dataflow_starter_graph"
-    )
-    research = load_module(
-        STARTERS["research"] / "agent.py", "capstone_research_starter_agent"
-    )
-    talent = load_module(
-        STARTERS["talentflow"] / "graph.py", "capstone_talentflow_starter_graph"
-    )
-    with pytest.raises(NotImplementedError):
-        dataflow.classify({"ticket": "Where is order DF-1001?"})
-    with pytest.raises(NotImplementedError):
-        research.plan("returns")
-    with pytest.raises(NotImplementedError):
-        talent.load_resumes()
-    counts = {name: count_todo(path) for name, path in STARTERS.items()}
-    print("todo_count_dataflow", counts["dataflow"])
-    print("todo_count_research", counts["research"])
-    print("todo_count_talentflow", counts["talentflow"])
-    for name, n in counts.items():
-        assert n > 0, name
-    captured = capsys.readouterr()
-    print(captured.out, end="")
-
-
-def test_each_solution_passes_in_temp_copy(tmp_path):
-    env = os.environ.copy()
-    env["DATAFLOW_UI_MODEL"] = "fixture"
-    env["DATAFLOW_REFUNDS_PATH"] = str(tmp_path / "refunds.jsonl")
-    env["PYTHONPATH"] = str(ROOT)
-    for name, src in SOLUTIONS.items():
-        dest = tmp_path / ("sol_" + name)
-        shutil.copytree(
-            src,
-            dest,
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-        )
-        # --rootdir: without it pytest walks from the drive root to the temp
-        # copy and lists every folder in TEMP, which fails if another program
-        # deletes one of them mid-walk.
-        proc = subprocess.run(
-            [PY, "-m", "pytest", "-q", "--rootdir", str(dest), str(dest / "check")],
-            cwd=str(ROOT),
-            env=env,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        assert proc.returncode == 0, name + "\n" + (proc.stdout or "") + (proc.stderr or "")
-
-
-def test_review_template_has_five_rows():
-    text = (ROOT / "labs" / "19_review" / "review_template.md").read_text(
-        encoding="utf-8"
-    )
-    for row in TEMPLATE_ROWS:
-        assert row in text, row
-    lower = text.lower()
-    assert "looks good" in lower
-    assert "clone" in lower
-    assert "one pass" in lower
-    assert "one miss" in lower
+def read_baseline(path: Path) -> dict[str, str]:
+    spec = importlib.util.spec_from_file_location("clone_bar_for_capstones", ROOT / "scripts" / "clone_bar.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module.read_baseline(path)
 
 
 def test_readme_is_under_seventy_five_lines_and_names_the_four_files():
@@ -131,3 +43,46 @@ def test_readme_is_under_seventy_five_lines_and_names_the_four_files():
     for word in FOUR_FILES:
         assert word in lower, word
     assert "refuses when the knowledge base has nothing" in lower
+    assert "scripts/clone_bar.py" in text and "CAPSTONE.md" in text
+
+
+@pytest.mark.parametrize("rel", committed_tomls())
+def test_every_clone_bar_toml_names_the_rows_the_bar_runs(rel):
+    spec = tomllib.loads((ROOT / rel).read_text(encoding="utf-8"))
+    assert spec["commands"]["test"] and spec["commands"]["smoke"], rel
+    assert spec["serve"]["command"] and spec["guarantee"]["test"] and spec["golden"]["command"], rel
+    gate = spec["gate"]
+    assert gate.get("test") or (gate["writes"] == "none" and gate["why"]), rel
+    assert spec["compose"]["up"] and spec["compose"]["down"], rel
+    assert (ROOT / spec["readme"]).is_file(), rel
+    assert read_baseline(ROOT / spec["golden"]["baseline"]).keys() == {"date", "commit", "model"}, rel
+
+
+def test_the_review_template_is_a_run_of_the_bar():
+    text = (ROOT / "labs" / "19_review" / "review_template.md").read_text(encoding="utf-8")
+    for line in ("python scripts/clone_bar.py", "## The scorecard", "## Row 1", "## Row 9", "## One pass",
+                 "## One miss", "CAPSTONE_REVIEW.md", "wrong tool"):
+        assert line in text, line
+    assert "looks good" in text.lower()
+    for gone in ("Swap repos", "starter smoke", "rating"):
+        assert gone not in text, gone
+
+
+def test_the_september_starters_are_gone_and_the_door_smoke_stays():
+    for folder in ("19_research", "19_talentflow"):
+        tracked = subprocess.run(["git", "ls-files", "labs/" + folder], cwd=str(ROOT), capture_output=True,
+                                 text=True, check=False).stdout
+        assert tracked == "", folder
+    kept = subprocess.run(["git", "ls-files", "labs/19_dataflow"], cwd=str(ROOT), capture_output=True, text=True,
+                          check=False).stdout.split()
+    assert kept == ["labs/19_dataflow/starter/app.py", "labs/19_dataflow/starter/smoke.py"]
+
+
+def test_the_door_smoke_runs_green_on_its_fixture():
+    smoke = ROOT / "labs" / "19_dataflow" / "starter" / "smoke.py"
+    assert smoke.read_text(encoding="utf-8").splitlines()[0] == '"""Smoke the FastAPI door. Fixture model. No live key."""'
+    run = subprocess.run([PY, smoke.name], cwd=str(smoke.parent), capture_output=True, text=True, encoding="utf-8",
+                         timeout=120, check=False)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "smoke green" in run.stdout
+    assert "Item: USB-C hub." in run.stdout
