@@ -3,7 +3,7 @@
 #
 # When this works, the early innerText read is printed five times, two
 # Playwright tests go green, and a screenshot of the policy answer sits
-# at eval/ui/screens/policy_citation.png.
+# at eval/ui/screens/runs/policy_citation.png, a folder git ignores.
 #
 # Run this one from the terminal: `python labs/10_03_04_playwright_ui.py`.
 # no-twin: the Playwright sync API refuses to start inside a Jupyter kernel, which already runs an event loop.
@@ -65,7 +65,7 @@ wait_health(url)
 print("cell", "early_innertext")
 from playwright.sync_api import sync_playwright
 
-screen_dir = root / "eval" / "ui" / "screens"
+screen_dir = root / "eval" / "ui" / "screens" / "runs"
 screen_dir.mkdir(parents=True, exist_ok=True)
 screen_path = screen_dir / "policy_citation.png"
 early_reads = []

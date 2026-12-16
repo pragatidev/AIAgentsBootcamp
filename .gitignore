@@ -152,3 +152,5 @@ dataflow/data/serve_checkpoints.sqlite.meta.json
 # Section 46 runtime. The stakeholder demo writes this; it is not the source.
 career/pm/runs/
 
+# Lab 10.3.4 screenshots. Written at run time, not committed.
+eval/ui/screens/runs/

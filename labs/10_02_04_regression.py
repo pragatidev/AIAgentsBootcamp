@@ -1,7 +1,7 @@
 # %% [markdown]
 # Break a DataFlow metric and watch CI fail.
 #
-# When this works, chunk_recursive at 300 drops faithfulness, eval_ci
+# When this works, chunk_recursive at 300 drops context recall, eval_ci
 # exits 1 with the delta printed, restore goes green, the mirror
 # mistake (--compare-to last_run.md) exits 0, and pointing back at
 # baseline.md exits 1.
@@ -26,6 +26,9 @@ committed_regress = (
     regress_path.read_text(encoding="utf-8") if regress_path.is_file() else ""
 )
 committed_last = LAST_RUN.read_text(encoding="utf-8") if LAST_RUN.is_file() else ""
+# eval_ci also runs the red-team suite live, which writes suite.json.
+suite_path = root / "dataflow" / "guardrails" / "runs" / "suite.json"
+committed_suite = suite_path.read_bytes() if suite_path.is_file() else b""
 print("model", config.chat_model_id())
 print("baseline", BASELINE.as_posix())
 
@@ -122,3 +125,6 @@ elif LAST_RUN.is_file():
     LAST_RUN.unlink()
 print("restored_committed_regress", bool(committed_regress))
 print("restored_committed_last_run", bool(committed_last))
+if committed_suite:
+    suite_path.write_bytes(committed_suite)
+print("restored_committed_suite", bool(committed_suite))
