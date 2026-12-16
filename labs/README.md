@@ -175,7 +175,7 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 13_03_09_audit_log.py       on_call_tool typed; one line per call, subject, traceparent, reason redacted; include_all logs the bearer token
 13_02_02_load_skill.py        refund loads, billing skips, vague description steals
 13_02_04_fat_vs_thin.py       fat vs thin tokens, L3 pointer brings the policy line
-13_02_06_three_doors.py       python, MCP, Skill traces; Skill path cannot write
+13_02_06_three_doors.py       python, MCP, Skill traces; a planted Skill writes, allowed-tools stops nothing, the port does
 14_01_03_stream_streamlit.py  tokens then nodes; invoke waits; Streamlit page serves
 14_01_04_tool_and_park_cards.py  tool card and park card; raw JSON looks like a crash
 14_02_02_approval_screen.py   approve writes, reject misses, edit changes amount
