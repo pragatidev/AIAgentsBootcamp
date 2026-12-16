@@ -124,3 +124,25 @@ def test_task_success_counts_the_job_per_kind_on_the_fixture():
     lines = [line for line in run.stdout.splitlines() if line.startswith("task_success ")]
     assert [line.split()[1] for line in lines] == ["policy", "lookup", "refuse", "park"]
     assert "task_success lookup 4/4" in run.stdout
+
+
+def test_the_demo_writes_its_own_cost_report_from_its_request_log(tmp_path):
+    import json
+
+    from dataflow.ops.cost import write_cost_report
+
+    lab = (ROOT / "labs" / "18_01_05_stakeholder_demo.py").read_text(encoding="utf-8")
+    assert "write_cost_report" in lab and "ops/cost_report.md" not in lab
+    assert "cost_of(http_log.name" in lab and "cost_of(cut_log.name" in lab
+    rows = [
+        {"request_id": f"r-{route}", "route": route, "model": "qwen3:8b", "ms": 900.0, "ticket_chars": 60,
+         "tokens": {"input": 1500, "output": 200, "total": 1700}}
+        for route in ("lookup", "retrieve", "refund")
+    ]
+    log = tmp_path / "http.jsonl"
+    log.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    text = write_cost_report(log, tmp_path / "demo_cost_report.md")
+    assert "rows 3" in text and "No money column" in text and not CURRENCY.search(text)
+    minute_five = next(line for line in (ROOT / "career" / "pm" / "demo_script.md").read_text(encoding="utf-8").splitlines()
+                       if line.startswith("Minute 5."))
+    assert "write_cost_report" in minute_five and "ops/cost_report.md" not in minute_five
