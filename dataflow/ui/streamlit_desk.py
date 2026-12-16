@@ -1,6 +1,8 @@
 """The customer's page: ask the DataFlow desk in a browser and watch it work.
 
 Run it from the repo root:   streamlit run dataflow/ui/streamlit_desk.py
+The same command serves the reviewer's page at /review (dataflow/ui/pages/review.py).
+The two pages share one store and nothing else; neither links to the other.
 
 A question goes to the agentic RAG desk: one progress line per step as it
 finishes, the answer as the model writes it, then its sources. A refund goes to
@@ -31,19 +33,13 @@ from dataflow.ui.desk_core import (
     WAITING_LINE,
     looks_like_refund,
     new_ticket_id,
-    open_desks,
     refund_desk,
+    shared_desks,
     store_name,
     stream_answer,
     stream_refund,
     ticket_status,
 )
-
-
-@st.cache_resource
-def shared_desks():
-    """One store and two desks for every browser that opens the page."""
-    return open_desks()
 
 
 def refund_desk_for(shared_refund_desk):
@@ -130,4 +126,8 @@ def customer_page() -> None:
 
 
 st.set_page_config(page_title="DataFlow desk")
-customer_page()
+pages = [
+    st.Page(customer_page, title="Ask the desk", default=True),
+    st.Page("pages/review.py", title="Review refunds", url_path="review"),
+]
+st.navigation(pages, position="hidden").run()  # no menu: each person opens their own address

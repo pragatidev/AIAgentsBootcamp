@@ -1,4 +1,4 @@
-"""What the DataFlow screen's pages call: the store, the two desks, and the run loops.
+"""What the DataFlow screen's pages call: the store, the two desks, the run loops and the reviewer's decision.
 
 The pages only draw. Everything here is plain Python a test can call with no browser.
 
@@ -19,11 +19,13 @@ import uuid
 from pathlib import Path
 from typing import Any, Iterator
 
+import streamlit as st
 from langchain_core.messages import AIMessageChunk
 from langgraph.types import Command
 
 from config import get_chat_model
 from dataflow.ambient.inbox import list_parked
+from dataflow.envelope import DeskContext
 from dataflow.graphs.rag_graph import build_rag_graph
 from dataflow.graphs.v4_hitl import build_v4_hitl
 
@@ -106,6 +108,12 @@ def open_desks(checkpointer: Any = None, model: Any = None) -> tuple[Any, Any, A
     return saver, rag, refund_desk(saver, model=model)
 
 
+@st.cache_resource
+def shared_desks() -> tuple[Any, Any, Any]:
+    """open_desks() once per page server: both pages, and every browser, use the same store and desks."""
+    return open_desks()
+
+
 def looks_like_refund(text: str) -> bool:
     """The same split the service door makes: refund tickets go to the refund desk."""
     return "refund" in (text or "").lower()
@@ -169,65 +177,27 @@ def ticket_status(desk: Any, thread_id: str) -> dict[str, Any]:
     return {"state": "done", "reply": str(snap.values.get("reply") or "")}
 
 
-# The September reviewer helpers. The reviewer's page replaces them.
+def decide(desk: Any, thread_id: str, action: str, reviewer: str, reason: str = "") -> dict[str, Any]:
+    """Resume one parked refund by its own thread id, with the reviewer named in the run.
+
+    The store is read again first: a refund that is no longer waiting (another
+    reviewer decided it, or a stale tab pressed) is left alone and nothing is written.
+    The reviewer travels in the run's context, which is where the refund tool reads
+    the actor it writes on the ledger row.
+    """
+    if ticket_status(desk, thread_id)["state"] != "waiting":
+        return {"thread_id": thread_id, "acted": False, "reply": ""}
+    answer = {"action": action, "actor": reviewer}
+    if reason:
+        answer["reason"] = reason
+    if _flag("DATAFLOW_UI_NO_REVIEWER"):  # BREAK: the resume carries no run context
+        desk.invoke(Command(resume=answer), thread_config(thread_id))
+    else:
+        desk.invoke(Command(resume=answer), thread_config(thread_id), context=DeskContext(actor_id=reviewer, user_id=reviewer))
+    return {"thread_id": thread_id, "acted": True, "reply": ticket_status(desk, thread_id).get("reply", "")}
 
 
-def _resume(graph: Any, thread_id: str, decision: Any) -> dict[str, Any]:
-    cfg = thread_config(thread_id)
-    result = graph.invoke(Command(resume=decision), cfg)
-    values = result if isinstance(result, dict) else {}
-    snap = graph.get_state(cfg)
-    merged = dict(snap.values or {})
-    for key, val in values.items():
-        if not str(key).startswith("__"):
-            merged[key] = val
-    return {
-        "thread_id": thread_id,
-        "reply": merged.get("reply"),
-        "refund": merged.get("refund"),
-        "decision": merged.get("decision"),
-        "actor": merged.get("actor"),
-        "order": merged.get("order"),
-    }
-
-
-def approve(graph: Any, thread_id: str, actor: str = "reviewer") -> dict[str, Any]:
-    """Resume a parked thread with yes. Returns the refund row."""
-    return _resume(
-        graph,
-        thread_id,
-        {"action": "approve", "actor": actor},
-    )
-
-
-def reject(
-    graph: Any,
-    thread_id: str,
-    reason: str,
-    actor: str = "reviewer",
-) -> dict[str, Any]:
-    """Resume with no plus a reason. Typed miss, no refund row."""
-    return _resume(
-        graph,
-        thread_id,
-        {"action": "reject", "reason": reason, "actor": actor},
-    )
-
-
-def edit(
-    graph: Any,
-    thread_id: str,
-    payload: dict[str, Any],
-    actor: str = "reviewer",
-) -> dict[str, Any]:
-    """Resume with the changed payload (amount or reason)."""
-    decision: dict[str, Any] = {"action": "approve", "actor": actor}
-    if payload:
-        if "amount" in payload and payload["amount"] is not None:
-            decision["amount"] = payload["amount"]
-        if "reason" in payload and payload["reason"] is not None:
-            decision["reason"] = payload["reason"]
-    return _resume(graph, thread_id, decision)
+# The September inbox page's helpers. Section 32's review page uses list_parked directly.
 
 
 def _age_seconds(parked_at: Any) -> float:
