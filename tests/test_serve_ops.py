@@ -99,3 +99,46 @@ def test_cost_report_has_fat_row(ops_env):
     assert "4800" in text
     assert "$" not in text
     assert "dollar" not in text.lower()
+
+
+def test_ready_is_200_when_the_saver_answers(ops_env):
+    client, _log, _tmp = ops_env
+    response = client.get("/ready")
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "service": "dataflow"}
+
+
+def test_ready_is_503_with_the_reason_when_the_saver_raises(ops_env, monkeypatch):
+    client, _log, _tmp = ops_env
+
+    def gone():
+        raise ConnectionError("the database is gone")
+
+    monkeypatch.setattr(serve, "get_saver", gone)
+    assert client.get("/health").status_code == 200
+    response = client.get("/ready")
+    assert response.status_code == 503
+    body = response.json()
+    assert body["ok"] is False
+    assert "the database is gone" in body["reason"]
+
+
+def test_smoke_goes_red_on_ready_and_green_without_the_break(ops_env, monkeypatch, capsys):
+    import deploy.smoke as smoke
+
+    client, _log, _tmp = ops_env
+
+    def fake_get(url):
+        r = client.get(url.replace("http://desk", ""))
+        return r.status_code, r.json()
+
+    def fake_post(url, payload):
+        r = client.post(url.replace("http://desk", ""), json=payload)
+        return r.status_code, r.json()
+
+    monkeypatch.setattr(smoke, "_get", fake_get)
+    monkeypatch.setattr(smoke, "_post", fake_post)
+    assert smoke.run_smoke("http://desk") == 0
+    monkeypatch.setattr(serve, "ready", lambda: (False, "OperationalError: the database is gone"))
+    assert smoke.run_smoke("http://desk") == 1
+    assert "smoke red ['ready']" in capsys.readouterr().out

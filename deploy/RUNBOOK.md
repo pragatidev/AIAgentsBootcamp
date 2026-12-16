@@ -7,14 +7,20 @@ Health plus one POST. Not a four-cloud playbook.
 On-call: the engineer who last deployed the dataflow image.
 Escalation: the desk lead who can resume a parked refund.
 
-## Health
+## Health and ready
 
-GET /health
+GET /health says the process is alive. GET /ready says it can reach its
+database; Docker's health check calls /ready.
 
-Expect `{"ok": true, "service": "dataflow"}`.
+Expect `{"ok": true, "service": "dataflow"}` from both.
 
-If health is 500, do not take tickets. Roll back. See the rollback row in
-`deploy/second_tenant.md`.
+If health does not answer or ready is 503, do not take tickets. Roll back.
+See the rollback row in `deploy/second_tenant.md`.
+
+## Smoke after every deploy
+
+`python deploy/smoke.py http://<host>:8000` checks health, ready, one lookup,
+one refuse and one park, each asserted. Red is exit 1.
 
 ## One POST
 
@@ -33,8 +39,15 @@ Expect a `thread_id` and a reply. A refund parks. Lookup does not.
 
 ## Rollback
 
-If health fails after a deploy, retag the previous image and restart the
-dataflow service. The rollback row names the image tag. Then hit health
-and one POST again.
+Before a deploy, tag the image that passed the smoke test as previous:
+`docker tag dataflow-desk:live dataflow-desk:previous`.
+
+If the smoke test is red after a deploy, point live back at previous and
+restart the dataflow service, then run the smoke test again:
+
+```
+docker tag dataflow-desk:previous dataflow-desk:live
+docker compose --profile ship up -d dataflow
+```
 
 Do not open four clouds. This box is the default.

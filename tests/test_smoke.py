@@ -64,3 +64,11 @@ def test_fixture_loop_stops():
 
 def test_health_does_not_need_fastapi():
     assert health()["ok"] is True
+
+
+def test_ready_does_not_need_fastapi(monkeypatch):
+    from dataflow.serve import app as serve
+
+    monkeypatch.setenv("DATAFLOW_CHECKPOINTER", "memory")
+    serve.reset_runtime()
+    assert serve.ready() == (True, "")

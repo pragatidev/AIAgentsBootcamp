@@ -758,6 +758,36 @@ def _actor_from_key(x_api_key: str | None, x_actor_id: str | None) -> tuple[str,
     return owner or "anon", ""
 
 
+def ready() -> tuple[bool, str]:
+    """Readiness: can this process reach its checkpointer right now?
+
+    health() says the process is alive and touches nothing. ready() makes
+    one cheap read through the saver, so a desk whose Postgres is gone
+    answers 503 on /ready while /health still says ok.
+    """
+    try:
+        kind = os.environ.get("DATAFLOW_CHECKPOINTER", "memory").strip().lower()
+        if _saver is None and kind == "postgres":
+            import psycopg
+
+            url = (
+                os.environ.get("DATAFLOW_PG_URL", "").strip()
+                or os.environ.get("POSTGRES_URL", "").strip()
+            )
+            if not url:
+                return False, "DATAFLOW_PG_URL is empty"
+            psycopg.connect(url, connect_timeout=3).close()
+        saver = get_saver()
+        if _pg_pool is not None:
+            with _pg_pool.connection(timeout=3) as conn:
+                conn.execute("SELECT 1 FROM checkpoints LIMIT 1")
+        else:
+            saver.get_tuple({"configurable": {"thread_id": "dataflow-ready-check"}})
+    except Exception as exc:
+        return False, type(exc).__name__ + ": " + " ".join(str(exc).split())[:300]
+    return True, ""
+
+
 try:
     from contextlib import asynccontextmanager
 
@@ -797,6 +827,16 @@ try:
                 status_code=500,
             )
         return health()
+
+    @app.get("/ready")
+    def ready_route() -> Any:
+        ok, reason = ready()
+        if not ok:
+            return JSONResponse(
+                {"ok": False, "service": "dataflow", "reason": reason},
+                status_code=503,
+            )
+        return {"ok": True, "service": "dataflow"}
 
     @app.get("/")
     def index() -> HTMLResponse:

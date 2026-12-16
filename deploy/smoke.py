@@ -1,6 +1,9 @@
 """Monday smoke test for the DataFlow door.
 
-Health, one lookup, one refuse, one park. Each asserted unless --skip-park.
+Health, ready, one lookup, one refuse, one park. Each asserted; --skip-park
+turns the park assertion off (the green that lies). Usage:
+
+    python deploy/smoke.py http://127.0.0.1:8000
 """
 
 from __future__ import annotations
@@ -43,6 +46,8 @@ def _get(url: str) -> tuple[int, Any]:
             return exc.code, json.loads(raw)
         except json.JSONDecodeError:
             return exc.code, raw
+    except OSError as exc:
+        return 0, "no answer: " + type(exc).__name__ + ": " + str(exc)
 
 
 def _post(url: str, payload: dict[str, Any]) -> tuple[int, Any]:
@@ -58,6 +63,8 @@ def _post(url: str, payload: dict[str, Any]) -> tuple[int, Any]:
             return exc.code, json.loads(raw)
         except json.JSONDecodeError:
             return exc.code, {"raw": raw}
+    except OSError as exc:
+        return 0, {"raw": "no answer: " + type(exc).__name__ + ": " + str(exc)}
 
 
 def run_smoke(base: str, *, skip_park: bool = False) -> int:
@@ -68,6 +75,11 @@ def run_smoke(base: str, *, skip_park: bool = False) -> int:
     print("health", status, body)
     if status != 200 or not (isinstance(body, dict) and body.get("ok") is True):
         failures.append("health")
+
+    status, body = _get(base + "/ready")
+    print("ready", status, body)
+    if status != 200 or not (isinstance(body, dict) and body.get("ok") is True):
+        failures.append("ready")
 
     status, body = _post(base + "/run", {"ticket": DEFAULT_LOOKUP})
     print("lookup", status, body)
@@ -116,13 +128,14 @@ def run_smoke(base: str, *, skip_park: bool = False) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("base", nargs="?", help="the desk's address, for example http://127.0.0.1:8000")
     parser.add_argument(
         "--base-url",
         default=os.environ.get("DATAFLOW_SMOKE_URL", "http://127.0.0.1:8000"),
     )
     parser.add_argument("--skip-park", action="store_true")
     args = parser.parse_args()
-    return run_smoke(args.base_url, skip_park=args.skip_park)
+    return run_smoke(args.base or args.base_url, skip_park=args.skip_park)
 
 
 if __name__ == "__main__":

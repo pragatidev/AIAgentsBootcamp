@@ -1,132 +1,35 @@
 # %% [markdown]
-# Rollback and the on-call runbook.
+# A real rollback, by tag, and the on-call runbook.
 #
-# When this works, a broken service flag makes health 500, rolling back
-# the flag makes health ok, the runbook prints, and an image retag is
-# tried once. The previous tag is the image lab 17_02_06 built; if it is
-# missing, the lab names it previous first. BLOCKED ON DOCKER if the
-# daemon is down.
+# When this works, on the real model in Docker: the image that passes the
+# smoke test is tagged dataflow-desk:previous; a bad image (Dockerfile.broken)
+# is deployed under the live tag and the smoke test goes red; live is pointed
+# back at previous, the service is recreated, and the smoke test is green, with
+# the container running the previous image's id. Docker Desktop and Ollama on
+# this machine; the stack is the one the Docker lab started, and it stays up.
 
 # %%
 from pathlib import Path
-import json
-import os
-import socket
-import subprocess
 import sys
-import tempfile
 import time
-import urllib.error
 import urllib.request
+import subprocess
 
 root = Path(__file__).resolve().parents[1] if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(root))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True)
 
+from deploy.smoke import run_smoke
+from labs._quiet_exit import quiet_exit
+
+BASE = "http://127.0.0.1:8000"
 runbook = root / "deploy" / "RUNBOOK.md"
 tenant = root / "deploy" / "second_tenant.md"
 print("runbook_path", runbook.as_posix())
 print(runbook.read_text(encoding="utf-8"))
 print("rollback_row")
 print(tenant.read_text(encoding="utf-8"))
-
-refunds = tempfile.NamedTemporaryFile(prefix="refunds-", suffix=".jsonl", delete=False)
-refunds.close()
-
-
-def free_port() -> int:
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    port = int(sock.getsockname()[1])
-    sock.close()
-    return port
-
-
-def health(url: str) -> tuple[int, object]:
-    try:
-        with urllib.request.urlopen(url + "/health", timeout=5) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raw = exc.read().decode("utf-8", errors="replace")
-        try:
-            return exc.code, json.loads(raw)
-        except json.JSONDecodeError:
-            return exc.code, raw
-    except Exception as exc:
-        return 0, str(exc)
-
-
-def wait_status(url: str, want: int, tries: int = 80) -> None:
-    last = ""
-    for _ in range(tries):
-        code, body = health(url)
-        last = str(code) + " " + str(body)
-        if code == want:
-            return
-        time.sleep(0.25)
-    raise RuntimeError("health never reached " + str(want) + ": " + last)
-
-
-def start_server(port: int, extra: dict | None = None) -> subprocess.Popen:
-    env = os.environ.copy()
-    env["DATAFLOW_UI_MODEL"] = "fixture"
-    env["DATAFLOW_UI_PORT"] = str(port)
-    env["DATAFLOW_REFUNDS_PATH"] = refunds.name
-    env.pop("DATAFLOW_BROKEN_HEALTH", None)
-    if extra:
-        env.update(extra)
-    return subprocess.Popen(
-        [sys.executable, str(root / "scripts" / "serve_dataflow.py")],
-        cwd=str(root),
-        env=env,
-    )
-
-
-def stop_server(proc: subprocess.Popen) -> None:
-    proc.terminate()
-    try:
-        proc.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait(timeout=5)
-
-
-port = free_port()
-url = "http://127.0.0.1:" + str(port)
-
-# %%
-print("cell", "broken_then_rollback")
-proc = start_server(port, {"DATAFLOW_BROKEN_HEALTH": "1"})
-try:
-    wait_status(url, 500)
-    code, body = health(url)
-    print("broken_health", code, body)
-    print("simulate_broken_deploy DATAFLOW_BROKEN_HEALTH=1")
-finally:
-    stop_server(proc)
-
-proc = start_server(port)
-try:
-    wait_status(url, 200)
-    code, body = health(url)
-    print("rolled_back_health", code, body)
-    data = json.dumps({"ticket": "Where is order DF-1002?"}).encode("utf-8")
-    req = urllib.request.Request(
-        url + "/run",
-        data=data,
-        headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        out = json.loads(resp.read().decode("utf-8"))
-    print("rollback_post_status", 200)
-    print("rollback_thread", out.get("thread_id"))
-    print("runbook_is_health_plus_one_POST")
-finally:
-    stop_server(proc)
-
-# %%
-print("cell", "image_retag")
 
 
 def docker(*args: str) -> subprocess.CompletedProcess:
@@ -140,36 +43,95 @@ def docker(*args: str) -> subprocess.CompletedProcess:
     )
 
 
-def image_id(tag: str) -> str:
-    found = docker("image", "inspect", "--format", "{{.Id}}", tag)
+def compose(*args: str) -> subprocess.CompletedProcess:
+    return docker("compose", "--profile", "ship", *args)
+
+
+def last_line(done: subprocess.CompletedProcess) -> str:
+    said = (done.stderr or done.stdout or "").strip().splitlines()
+    return said[-1] if said else ""
+
+
+def image_id(ref: str) -> str:
+    found = docker("image", "inspect", "--format", "{{.Id}}", ref)
     return found.stdout.strip() if found.returncode == 0 else ""
 
 
-if docker("info").returncode != 0:
-    print("BLOCKED ON DOCKER")
-    print("Docker is not running: start Docker Desktop, then run this lab again.")
+def running_image() -> str:
+    cid = compose("ps", "-q", "dataflow").stdout.strip()
+    return docker("inspect", "--format", "{{.Image}}", cid).stdout.strip() if cid else ""
+
+
+def short(image: str) -> str:
+    return image.replace("sha256:", "")[:12]
+
+
+def wait_health(seconds: int = 120) -> bool:
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            with urllib.request.urlopen(BASE + "/health", timeout=3) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(2)
+    return False
+
+
+# %%
+print("cell", "docker_is_running")
+try:
+    info = docker("info", "--format", "{{.ServerVersion}}")
+except FileNotFoundError:
+    info = None
+if info is None or info.returncode != 0:
+    quiet_exit("Docker is not running: start Docker Desktop, then run this lab again.")
 else:
-    if not image_id("dataflow-desk:previous"):
-        print("missing_image", "dataflow-desk:previous")
-        if image_id("dataflow-desk:lab"):
-            # The known-good image is the one lab 17_02_06 built; name it previous.
-            docker("tag", "dataflow-desk:lab", "dataflow-desk:previous")
-            print("tagged_previous", "dataflow-desk:lab -> dataflow-desk:previous")
-    if not image_id("dataflow-desk:previous"):
-        print("No known-good image to roll back to: run labs/17_02_06_docker.py first, it builds dataflow-desk:lab.")
-    else:
-        retag = docker("tag", "dataflow-desk:previous", "dataflow-desk:live")
-        print("docker_tag_exit", retag.returncode)
-        if retag.returncode != 0:
-            print("docker_error", (retag.stderr or retag.stdout or "").strip()[:2000])
-        else:
-            print("retag_ok", "dataflow-desk:previous -> dataflow-desk:live")
-            same = image_id("dataflow-desk:live") == image_id("dataflow-desk:previous")
-            print("live_is_previous", same, image_id("dataflow-desk:live")[:19])
+    print("docker_server", info.stdout.strip())
+
+# %%
+print("cell", "deploy_the_good_image_and_keep_it_as_previous")
+built = compose("build", "dataflow")
+print("build_exit", built.returncode)
+if built.returncode != 0:
+    print("docker_said", last_line(built))
+    quiet_exit("The image did not build: read the line above, fix it, and run this lab again.")
+print("tag_previous", docker("tag", "dataflow-desk:live", "dataflow-desk:previous").returncode)
+up = compose("up", "-d")
+print("compose_up_exit", up.returncode)
+print("health_ok", wait_health())
+print("previous", short(image_id("dataflow-desk:previous")), "live", short(image_id("dataflow-desk:live")),
+      "running", short(running_image()))
+print("smoke_exit", run_smoke(BASE))
+
+# %%
+print("cell", "break_a_bad_image_under_the_live_tag")
+bad = docker("build", "-f", "Dockerfile.broken", "-t", "dataflow-desk:live", ".")
+print("bad_build_exit", bad.returncode)
+up = compose("up", "-d", "dataflow")
+print("deploy_exit", up.returncode, last_line(up))
+time.sleep(10)
+print("previous", short(image_id("dataflow-desk:previous")), "live", short(image_id("dataflow-desk:live")),
+      "running", short(running_image()))
+print(compose("ps", "-a", "--format", "{{.Service}} {{.Status}}").stdout.strip())
+print("smoke_exit", run_smoke(BASE))
+
+# %%
+print("cell", "fix_roll_back_by_tag")
+print("tag_live_back", docker("tag", "dataflow-desk:previous", "dataflow-desk:live").returncode)
+up = compose("up", "-d", "dataflow")
+print("rollback_exit", up.returncode, last_line(up))
+print("health_ok", wait_health())
+print("previous", short(image_id("dataflow-desk:previous")), "live", short(image_id("dataflow-desk:live")),
+      "running", short(running_image()))
+print("running_is_previous", running_image() == image_id("dataflow-desk:previous"))
+print("smoke_exit", run_smoke(BASE))
 
 # %% [markdown]
-# restore the committed copy so the repo stays clean; delete this cell to keep yours
+# restore: live points at the good image again and the stack stays up; stop it with
+# docker compose --profile ship down. The bad image has no tag left: docker image prune removes it.
 
 # %%
 print("cell", "restore")
-print("runbook and second_tenant.md were read, not rewritten")
+print(compose("ps", "--format", "{{.Service}} {{.Image}} {{.Status}}").stdout.strip())

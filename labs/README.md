@@ -199,8 +199,8 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 17_02_06_docker.py             broken image exits 1; fixed stack parks, restarts, approves
 17_03_02_request_id.py         trace row with request id; drop-id concurrent miss
 17_03_03_cost_report.py        tokens ms model id; fat row hidden then appended
-17_03_05_smoke.py              skip-park would go live, then smoke green
-17_03_06_rollback.py           broken health 500, rollback ok, runbook, docker tag
+17_03_05_smoke.py              real model: smoke green, the green that lies, ready 503
+17_03_06_rollback.py           bad image under live goes red; retag previous, green
 18_01_05_stakeholder_demo.py   spec, lookup POST, refuse POST, park POST, cost line
 18_01_07_own_the_harness.py    self-judge plant all green, golden check fails the miss
 18_02_03_portfolio_walkthrough.py  README refuse line, pytest no key, four-clouds break
