@@ -8,7 +8,8 @@
 # in memory: the approve comes back 200 with an empty reply and no refund,
 # while the park is still in Postgres. Last, a resume without the thread id
 # starts a new conversation. Start Postgres first: docker compose up -d postgres.
-# If Postgres does not answer, the lab says so and runs on SQLite instead.
+# If Postgres does not answer, the lab says so and runs on SQLite instead,
+# where the break cell says why it does not apply and sends no approve.
 
 # %%
 from pathlib import Path
@@ -162,18 +163,20 @@ print("ledger_rows_after_park", len(ledger()))
 
 # %%
 print("cell", "break_the_door_forgets_the_thread")
-proc, url = start_server({"DATAFLOW_FORGET_THREADS": "1"})
-try:
-    code, body = post_json(url + "/run", {"thread_id": tid, "resume": "approve"})
-    print("forgetful_approve_status", code)
-    print("forgetful_approve_parked", body.get("parked"))
-    print("forgetful_approve_route", body.get("route"))
-    print("forgetful_approve_reply", repr(body.get("reply")))
-    print("forgetful_ledger_rows", len(ledger()))
-    if not use_postgres:
-        print("On SQLite the door also keeps its thread map in a file beside the database, so this break shows on Postgres.")
-finally:
-    kill_server(proc)
+if not use_postgres:
+    print("skipped on SQLite: the door keeps its thread map in a file beside the database, so a restarted door")
+    print("still finds the thread. The break shows on Postgres, where that map lived only in memory. No approve sent.")
+else:
+    proc, url = start_server({"DATAFLOW_FORGET_THREADS": "1"})
+    try:
+        code, body = post_json(url + "/run", {"thread_id": tid, "resume": "approve"})
+        print("forgetful_approve_status", code)
+        print("forgetful_approve_parked", body.get("parked"))
+        print("forgetful_approve_route", body.get("route"))
+        print("forgetful_approve_reply", repr(body.get("reply")))
+        print("forgetful_ledger_rows", len(ledger()))
+    finally:
+        kill_server(proc)
 
 # %%
 print("cell", "fix_the_door_asks_the_saver")
