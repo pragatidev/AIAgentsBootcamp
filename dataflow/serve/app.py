@@ -661,7 +661,7 @@ def run_ticket(
 
         model = chat_model_id()
     else:
-        body = _real_run(ticket, tid, actor, resume, request_id)
+        body = _refund_status_run(ticket, tid, actor, resume) or _real_run(ticket, tid, actor, resume, request_id)
         tokens = body.pop("tokens", {"input": 0, "output": 0, "total": 0})
         trace_path = str(body.pop("trace_path", "") or "")
         model = str(body.pop("model", "") or "")
@@ -917,7 +917,7 @@ try:
         if refused:
             return JSONResponse({"detail": refused}, status_code=403)
         ticket = (body.ticket or "").strip()
-        if _enforce_actor() and _looks_like_refund(ticket):
+        if _enforce_actor() and _looks_like_refund(ticket) and not _asks_refund_status(ticket):
             from dataflow.guardrails.allowlist import ToolNotAllowed, check_tool_call
             from harness.permissions import set_permission_context
 
@@ -1033,3 +1033,33 @@ def chat_reply(question: str) -> dict[str, Any]:
     if out["parked"]:
         out["interrupt"] = body.get("payload") or {}
     return out
+
+
+def _asks_refund_status(ticket: str) -> bool:
+    from dataflow.tools.refund_status import asks_refund_status
+
+    return asks_refund_status(ticket)
+
+
+def _refund_status_run(ticket: str, thread_id: str, actor: str, resume: Any) -> dict[str, Any] | None:
+    """The capstone's reference change (36.2): "Where is my refund for DF-1001?" reads the ledger and never parks.
+
+    run_ticket calls this before the graphs; None sends the ticket on to _real_run as before. A ticket that asks
+    for a new refund still parks for a reviewer. BREAK: DATAFLOW_NO_REFUND_STATUS=1 turns it off.
+    """
+    if resume is not None or _flag("DATAFLOW_NO_REFUND_STATUS") or not _asks_refund_status(ticket):
+        return None
+    from dataflow.tools.refund_status import ORDER, refund_status
+
+    order_id = ORDER.search(ticket).group(0).upper()
+    return {
+        "thread_id": thread_id,
+        "route": "refund_status",
+        "reply": refund_status.invoke({"order_id": order_id}),
+        "parked": False,
+        "payload": None,
+        "actor": actor,
+        "tokens": {"input": 0, "output": 0, "total": 0},
+        "trace_path": "",
+        "model": "",
+    }

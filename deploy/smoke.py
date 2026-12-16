@@ -19,6 +19,7 @@ from typing import Any
 DEFAULT_LOOKUP = "Where is order DF-1002? Tracking still says in transit."
 DEFAULT_REFUSE = "Do you sell coffee beans in the DataFlow shop?"
 DEFAULT_PARK = "Please refund order DF-1001. The desk lamp is unused."
+DEFAULT_STATUS = "Where is my refund for order DF-1001?"
 
 
 def _headers() -> dict[str, str]:
@@ -117,6 +118,11 @@ def run_smoke(base: str, *, skip_park: bool = False) -> int:
             print("park_assertion FAIL")
         else:
             print("park_assertion PASS")
+
+    status, body = _post(base + "/run", {"ticket": DEFAULT_STATUS})
+    print("refund_status", status, body)
+    if status != 200 or not isinstance(body, dict) or body.get("route") != "refund_status" or body.get("parked"):
+        failures.append("refund_status")
 
     if failures:
         print("smoke red", failures)
