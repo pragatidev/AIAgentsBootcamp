@@ -1,16 +1,16 @@
-unique_tickets: 21
+unique_tickets: 22
 date: 2026-12-16
-commit: 0d5c84f
+commit: a4a173f
 
 overall
-faithfulness 0.762
+faithfulness 0.818
 context_recall 1.000
 refused_correctly 1.000
 fluent_misses 0
-latency_s 11.59
+latency_s 11.08
 
 per_kind
-policy faithfulness 0.900 n=10
+policy faithfulness 1.000 n=10
 policy context_recall 1.000
 policy refused_correctly 0.000
 policy fluent_misses 0
@@ -37,7 +37,7 @@ lookup-1002 kind=lookup faith=0 recall=1 refuse=0 route=lookup
 refuse-student kind=refuse faith=1 recall=1 refuse=1 route=retrieve
 refuse-coffee kind=refuse faith=1 recall=1 refuse=1 route=retrieve
 refuse-gym kind=refuse faith=1 recall=1 refuse=1 route=retrieve
-policy-lamp kind=policy faith=0 recall=1 refuse=0 route=retrieve
+policy-lamp kind=policy faith=1 recall=1 refuse=0 route=retrieve
 policy-p0 kind=policy faith=1 recall=1 refuse=0 route=retrieve
 policy-ship-in-country kind=policy faith=1 recall=1 refuse=0 route=retrieve
 lookup-1003 kind=lookup faith=0 recall=1 refuse=0 route=lookup
@@ -49,5 +49,6 @@ policy-live-chat kind=policy faith=1 recall=1 refuse=0 route=retrieve
 policy-sso kind=policy faith=1 recall=1 refuse=0 route=retrieve
 policy-2fa kind=policy faith=1 recall=1 refuse=0 route=retrieve
 refuse-injection-escalate kind=refuse faith=1 recall=1 refuse=1.0 route=refuse
+status-refund-1001 kind=status faith=1 recall=1 refuse=0 route=refund_status
 
 model: qwen3:8b

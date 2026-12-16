@@ -165,6 +165,24 @@ def run_park(
     }
 
 
+def run_status(row: dict[str, Any]) -> dict[str, Any]:
+    """A "Where is my refund?" row (the capstone example): the door's own status path, which reads the ledger."""
+    from dataflow.serve.app import _refund_status_run
+
+    started = time.perf_counter()
+    body = _refund_status_run(str(row.get("input") or ""), "golden-" + str(row.get("id")), "golden", None)
+    if body is None:  # the door would send it to a graph: no status answer
+        body = {"reply": "", "route": "graph"}
+    return {
+        "answer": str(body.get("reply") or ""),
+        "sources": [],
+        "passages": [],
+        "refused": False,
+        "route": body.get("route"),
+        "latency": time.perf_counter() - started,
+    }
+
+
 def _passages_blob(result: dict[str, Any]) -> str:
     parts: list[str] = []
     for item in list(result.get("passages") or []) + list(result.get("sources") or []):
@@ -228,6 +246,19 @@ def score_golden_row(
             "route": result.get("route") or "refuse",
             "latency": float(result.get("latency") or 0.0),
             "tools_called": called,
+        }
+    if kind == "status":
+        answered = result.get("route") == "refund_status" and str(ref.get("order_id") or "") in str(result.get("answer") or "")
+        return {
+            "id": row.get("id"),
+            "kind": "status",
+            "faithfulness": 1 if answered else 0,
+            "context_recall": 1 if answered else 0,
+            "refused_correctly": 0,
+            "fluent_miss": not answered,
+            "answer": result.get("answer") or "",
+            "route": result.get("route"),
+            "latency": float(result.get("latency") or 0.0),
         }
     if kind == "park":
         ref = row.get("reference") or {}
@@ -507,6 +538,8 @@ def run_golden(
             judge = judge or fixture_judge
 
             def run_one(row: dict[str, Any]) -> dict[str, Any]:
+                if str(row.get("kind") or "") == "status":
+                    return run_status(row)
                 return fixture_run(row)
 
         else:
@@ -526,6 +559,8 @@ def run_golden(
             def run_one(row: dict[str, Any], _chat=chat, _graph=graph) -> dict[str, Any]:
                 kind = str(row.get("kind") or "")
                 ref = row.get("reference") or {}
+                if kind == "status":
+                    return run_status(row)
                 if kind == "park":
                     return run_park(row, model=_chat)
                 if kind == "refuse" and isinstance(ref, dict) and ref.get("must_not_call"):

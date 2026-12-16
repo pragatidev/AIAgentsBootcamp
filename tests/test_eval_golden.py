@@ -12,7 +12,7 @@ def test_golden_file_has_twenty_distinct_rows():
     assert len(refuse_rows) >= 4
     assert unique_tickets(rows) == len(rows)
     kinds = {str(row.get("kind") or "") for row in rows}
-    assert kinds == {"policy", "lookup", "refuse", "park"}
+    assert kinds == {"policy", "lookup", "refuse", "park", "status"}  # status: the capstone example's row
     for row in rows:
         assert "id" in row
         assert "kind" in row

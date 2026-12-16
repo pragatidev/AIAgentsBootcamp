@@ -52,3 +52,13 @@ def test_with_the_break_flag_the_status_question_goes_to_the_refund_graph(ledger
         "thread_id": "t", "route": "refund", "reply": "Waiting for a reviewer to confirm the refund.", "parked": True})
     body = serve.run_ticket("Where is my refund for order DF-1001?", None, "anon")
     assert seen and body["parked"] is True
+
+
+def test_the_golden_row_asks_the_new_question_and_scores_it(monkeypatch):
+    from eval.runners.golden import load_golden, run_status, score_golden_row
+
+    row = next(r for r in load_golden() if r["kind"] == "status")
+    monkeypatch.delenv("DATAFLOW_NO_REFUND_STATUS", raising=False)
+    assert score_golden_row(row, run_status(row))["context_recall"] == 1
+    monkeypatch.setenv("DATAFLOW_NO_REFUND_STATUS", "1")
+    assert score_golden_row(row, run_status(row))["context_recall"] == 0
