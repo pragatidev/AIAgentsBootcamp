@@ -1,15 +1,21 @@
 # %% [markdown]
-# Stream the DataFlow desk into Streamlit.
+# Stream the DataFlow desk into a Streamlit chat page, in a real browser.
 #
-# When this works, tokens print as they arrive, then the node rows.
-# invoke prints nothing for the whole wait and then everything.
+# Run the page by hand first: `streamlit run dataflow/ui/streamlit_desk.py`, open the
+# address it prints, ask "What is your return window?" and watch it work. Then run this lab.
+#
+# When this works, the lab starts the page server, asks the same question in Chromium, and
+# prints each progress line (route, retrieve, grade) with the second it appeared, then the
+# bubble growing as the generate node writes, then the sources. The break runs the same
+# question with DATAFLOW_UI_ALL_TOKENS=1, and the grader's JSON types itself into the
+# customer's bubble before the answer. Screenshots go to dataflow/ui/screens/runs/, which
+# git ignores. The page server is stopped at the end of each run, whatever happens.
 #
 # Run this one from the terminal: `python labs/14_01_03_stream_streamlit.py`.
 # no-twin: the Playwright sync API refuses to start inside a Jupyter kernel, which already runs an event loop.
 
 # %%
 from pathlib import Path
-import os
 import sys
 import tempfile
 import time
@@ -20,89 +26,73 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True)
 
 import config
-from langgraph.checkpoint.memory import InMemorySaver
+from playwright.sync_api import sync_playwright
 
-from dataflow.graphs.v4_hitl import build_v4_hitl
-from dataflow.ui.desk_core import run_blocking, stream_tokens
-from dataflow.ui.page_server import run_page_shot
+from dataflow.tools.retrieve import get_index
+from dataflow.ui.page_server import PageServer, ask, bubble, open_page, page_text, progress_lines, settle, shot
 
+QUESTION = "What is your return window?"
+work = Path(tempfile.mkdtemp(prefix="screen-lab-"))
+STORE_ENV = {"DATAFLOW_SQLITE_PATH": str(work / "screen.sqlite"), "DATAFLOW_REFUNDS_PATH": str(work / "refunds.jsonl")}
 print("model", config.chat_model_id())
-print("python", sys.executable)
+print("store", STORE_ENV["DATAFLOW_SQLITE_PATH"])
 
-handle = tempfile.NamedTemporaryFile(prefix="refunds-", suffix=".jsonl", delete=False)
-handle.close()
-os.environ["DATAFLOW_REFUNDS_PATH"] = handle.name
-print("refunds_path", handle.name)
-
-TICKET = "Where is order DF-1002?"
-print("ticket", TICKET)
-
-graph = build_v4_hitl(
-    checkpointer=InMemorySaver(),
-    model=config.get_chat_model(),
-)
-
-# %%
-print("cell", "stream_tokens")
-line = ""
-nodes = []
-t0 = time.perf_counter()
-first_s = None
-for kind, payload in stream_tokens(graph, TICKET, "lab-14-1-3-stream"):
-    if first_s is None:
-        first_s = time.perf_counter() - t0
-        print("stream_first_byte_s", round(first_s, 3))
-    if kind == "token":
-        line += str(payload)
-        print("\r" + line, end="", flush=True)
-    elif kind == "node":
-        nodes.append(str(payload))
-print()
-print("stream_line", line)
-print("stream_nodes", nodes)
-
-# %%
-print("cell", "break_blocking")
-print("BREAK: invoke blocks. Nothing prints until the graph is done.")
-block_graph = build_v4_hitl(
-    checkpointer=InMemorySaver(),
-    model=config.get_chat_model(),
-)
-t1 = time.perf_counter()
-block_first = None
-block_events = []
-for kind, payload in run_blocking(block_graph, TICKET, "lab-14-1-3-block"):
-    if block_first is None:
-        block_first = time.perf_counter() - t1
-        print("blocking_first_byte_s", round(block_first, 3))
-    block_events.append((kind, payload))
-print("blocking_event_count", len(block_events))
-print("blocking_events")
-for kind, payload in block_events:
-    print(kind, payload)
-print("FIX: stream_tokens yields as the run happens. invoke waits, then dumps.")
-
-# %%
-print("cell", "streamlit_page")
-screen_path = root / "dataflow" / "ui" / "screens" / "14_01_03.png"
-committed = screen_path.read_bytes() if screen_path.is_file() else b""
+# The desk builds the "all" index on its first question. On a fresh clone that takes longer
+# than the stream below, so it is built here first and nothing times it.
+print("warm", "the all index first, so no timed run below includes building it")
+embeddings = config.get_embeddings()
 try:
-    shot = run_page_shot(
-        "dataflow/ui/streamlit_desk.py",
-        screen_path,
-        extra_env={"DATAFLOW_UI_DEMO": ""},
-        wait_text="DataFlow desk",
-    )
-    print("http_status", shot.get("status"))
-    print("url", shot.get("url"))
-    print("body_head", shot.get("body_head"))
-    print("screenshot", shot.get("screenshot"))
-finally:
-    if committed:
-        screen_path.write_bytes(committed)
-        print("restored_screenshot", True)
-    elif screen_path.is_file():
-        print("screenshot_new", screen_path.as_posix())
+    get_index(embeddings, scope="all")
+except Exception as exc:
+    why = " ".join(str(exc).split())[:200]
+    refused = "refused" in why.lower() or "connect" in why.lower()
+    print("embedder_refused" if refused else "index_build_failed", getattr(embeddings, "model", ""), type(exc).__name__, why)
+    raise SystemExit(1)
 
-# %% [markdown]
-# restore: screenshot bytes were put back when they already lived in git
+
+def watch(page, label: str) -> None:
+    """Ask the question and print what a person sees, with the second each thing appeared."""
+    sent = ask(page, QUESTION)
+    seen, chars, mid = 0, 0, False
+    while time.perf_counter() - sent < 300:
+        now = round(time.perf_counter() - sent, 1)
+        lines = progress_lines(page, QUESTION)
+        for line in lines[seen:]:
+            print(f"{now:>5} s  progress  {line}")
+        seen = max(seen, len(lines))
+        text = bubble(page)
+        if len(text) != chars:
+            print(f"{now:>5} s  bubble    {len(text)} characters")
+            chars = len(text)
+            if not mid:
+                shot(page, label + "_mid_stream")
+                mid = True
+        if "Source: " in page_text(page) and not page.locator("[data-testid='stStatusWidget']").count():
+            break
+        page.wait_for_timeout(100)
+    settle(page)
+    page.locator("[data-testid='stExpander'] summary").last.click()  # open the finished status, as a person would
+    page.wait_for_timeout(500)
+    print("steps", progress_lines(page, QUESTION))
+    shot(page, label + "_answer")
+    print("bubble", repr(bubble(page)[:400]))
+    print("sources", [ln for ln in page_text(page).splitlines() if ln.startswith("Source: ")])
+
+
+# %%
+print("cell", "stream_in_the_browser")
+with sync_playwright() as player:
+    browser = player.chromium.launch(headless=True)
+    with PageServer(STORE_ENV) as server:
+        print("page", server.url)
+        watch(open_page(browser, server.url), "14_01_03")
+    browser.close()
+
+# %%
+print("cell", "BREAK every node's tokens reach the bubble (DATAFLOW_UI_ALL_TOKENS=1)")
+with sync_playwright() as player:
+    browser = player.chromium.launch(headless=True)
+    with PageServer({**STORE_ENV, "DATAFLOW_UI_ALL_TOKENS": "1"}) as server:
+        watch(open_page(browser, server.url), "14_01_03_break")
+    browser.close()
+print("fix", "unset DATAFLOW_UI_ALL_TOKENS: only the writer nodes (generate, answer) feed the bubble")

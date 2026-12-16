@@ -1,17 +1,29 @@
 # %% [markdown]
-# Build the DataFlow refund approval screen.
+# The reviewer's page: approve a refund from a button, with your name on the ledger row.
 #
-# When this works, approve prints the write, reject prints the miss,
-# edit prints the edited args. The planted reject still writes.
+# Run the pages by hand first: `streamlit run dataflow/ui/streamlit_desk.py`, park the DF-1001
+# refund on the chat page, then open the same address with /review on the end in a second
+# browser, type your name and press Approve. Then run this lab.
+#
+# When this works, two browsers play two people. The customer parks DF-1001; the reviewer's
+# page lists it as a card and Approve writes one ledger row with "actor": "reviewer-1"; the
+# customer presses "Check for an answer" and reads "Refund issued for order DF-1001. Amount:
+# 49.0." Then a second refund parks, the page server stops and starts again, and the review
+# page still lists it; Reject waits for a reason, and with "lamp was used" writes no row. A
+# second review tab that still shows the card presses Approve: nothing is written, because the
+# page reads the list again before any button acts. The break resumes without the run's
+# context (DATAFLOW_UI_NO_REVIEWER=1): one row, and no name on it. Screenshots go to
+# dataflow/ui/screens/runs/; the page server always stops.
 #
 # Run this one from the terminal: `python labs/14_02_02_approval_screen.py`.
 # no-twin: the Playwright sync API refuses to start inside a Jupyter kernel, which already runs an event loop.
 
 # %%
 from pathlib import Path
-import os
+import json
 import sys
 import tempfile
+import time
 
 root = Path(__file__).resolve().parents[1] if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(root))
@@ -19,107 +31,104 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True)
 
 import config
-from langgraph.checkpoint.memory import InMemorySaver
+from playwright.sync_api import sync_playwright
 
-from dataflow.graphs.v4_hitl import build_v4_hitl
-from dataflow.tools.refund import read_refunds
-from dataflow.ui.desk_core import (
-    approve,
-    edit,
-    reject,
-    reject_planted,
-    stream_tokens,
-)
-from dataflow.ui.page_server import run_page_shot
+from dataflow.ui.page_server import PageServer, ask, bubble, card, open_page, page_text, settle, shot, sign_in
 
+REFUND = "Please refund order DF-1001, the lamp is unused"
+work = Path(tempfile.mkdtemp(prefix="screen-lab-"))
+LEDGER = work / "refunds.jsonl"
+STORE_ENV = {"DATAFLOW_SQLITE_PATH": str(work / "screen.sqlite"), "DATAFLOW_REFUNDS_PATH": str(LEDGER)}
 print("model", config.chat_model_id())
-
-handle = tempfile.NamedTemporaryFile(prefix="refunds-", suffix=".jsonl", delete=False)
-handle.close()
-os.environ["DATAFLOW_REFUNDS_PATH"] = handle.name
-print("refunds_path", handle.name)
-
-TICKET = "Please refund order DF-1001, the lamp is unused"
-print("ticket", TICKET)
-
-model = config.get_chat_model()
-saver = InMemorySaver()
-graph = build_v4_hitl(checkpointer=saver, model=model)
+print("store", STORE_ENV["DATAFLOW_SQLITE_PATH"])
 
 
-def park(thread_id: str):
-    events = list(stream_tokens(graph, TICKET, thread_id))
-    parks = [p for k, p in events if k == "interrupt"]
-    print("parked", thread_id, bool(parks))
-    if parks:
-        print("payload", parks[0])
-    return parks
+def rows() -> list:
+    return [json.loads(x) for x in LEDGER.read_text(encoding="utf-8").splitlines() if x.strip()] if LEDGER.is_file() else []
 
 
-# %%
-print("cell", "approve_A")
-park("thread-A")
-done_a = approve(graph, "thread-A")
-print("approve_reply", done_a.get("reply"))
-print("approve_refund", done_a.get("refund"))
-print("approve_rows", read_refunds())
+def park(browser, url: str):
+    """The customer asks for the refund. Returns their page and the reference they were given."""
+    page = open_page(browser, url)
+    sent = ask(page, REFUND)
+    page.get_by_text("A person is reviewing this refund").first.wait_for(timeout=240_000)
+    seconds = time.perf_counter() - sent
+    settle(page)
+    said = bubble(page)
+    print(f"{seconds:>5.1f} s  the customer reads: {said}")
+    return page, said.rsplit("reference is ", 1)[-1].rstrip(".")
 
-# %%
-print("cell", "reject_B")
-park("thread-B")
-rows_before = list(read_refunds())
-done_b = reject(graph, "thread-B", "lamp was used")
-print("reject_reply", done_b.get("reply"))
-print("reject_miss", done_b.get("refund"))
-print("reject_rows", read_refunds())
-print("reject_wrote", len(read_refunds()) > len(rows_before))
+
+def reviewer(browser, url: str, name: str):
+    page = open_page(browser, url + "/review")
+    sign_in(page, name)
+    return page
+
+
+def press(review, ref: str, button: str) -> None:
+    sent = time.perf_counter()
+    card(review, ref).get_by_role("button", name=button).click()
+    settle(review, 2500)
+    print(f"{time.perf_counter() - sent:>5.1f} s  {button} pressed; the reviewer reads: {[ln for ln in page_text(review).splitlines() if ref in ln]}")
+
+
+def waiting(review) -> str:
+    return next((ln for ln in page_text(review).splitlines() if ln.endswith(" waiting")), "")
+
 
 # %%
-print("cell", "edit_C")
-park("thread-C")
-done_c = edit(
-    graph,
-    "thread-C",
-    {"amount": 20.0, "reason": "partial refund"},
-)
-print("edit_reply", done_c.get("reply"))
-print("edit_refund", done_c.get("refund"))
-print("edit_rows", read_refunds())
+print("cell", "approve_with_a_name")
+with sync_playwright() as player:
+    browser = player.chromium.launch(headless=True)
+    with PageServer(STORE_ENV) as server:
+        customer, ref = park(browser, server.url)
+        review = reviewer(browser, server.url, "reviewer-1")
+        print("review_page", waiting(review))
+        print("card", [ln for ln in page_text(review).splitlines() if ln.startswith(("Customer wrote", "Policy the desk found", "Approve this refund"))])
+        shot(review, "14_02_02_card")
+        press(review, ref, "Approve")
+        shot(review, "14_02_02_approved")
+        print("ledger_rows", rows())
+        customer.get_by_role("button", name="Check for an answer").click()
+        settle(customer)
+        print("the customer reads:", bubble(customer))
+        shot(customer, "14_02_02_customer_answer")
+    browser.close()
 
 # %%
-print("cell", "break_planted")
-print("BREAK: reject_planted still writes")
-park("thread-D")
-rows_before_plant = list(read_refunds())
-planted = reject_planted(graph, "thread-D", "should not write")
-print("planted_reply", planted.get("reply"))
-print("planted_refund", planted.get("refund"))
-print("planted_rows", read_refunds())
-print("planted_wrote", len(read_refunds()) > len(rows_before_plant))
-print("FIX: reject resumes no, returns the typed miss, writes nothing")
-print("committed_reject_miss", done_b.get("refund"))
+print("cell", "restart_reject_and_a_stale_tab")
+before = len(rows())
+with sync_playwright() as player:
+    browser = player.chromium.launch(headless=True)
+    with PageServer(STORE_ENV) as server:
+        customer, ref = park(browser, server.url)
+        server.restart()
+        print("page_server_restarted", server.url)
+        first = reviewer(browser, server.url, "reviewer-1")
+        second = reviewer(browser, server.url, "reviewer-2")
+        print("after_restart", waiting(first), [ln for ln in page_text(first).splitlines() if ref in ln])
+        shot(first, "14_02_02_after_restart")
+        print("reject_disabled_without_a_reason", card(first, ref).get_by_role("button", name="Reject").is_disabled())
+        box = card(first, ref).get_by_label("Reason (needed to reject)")
+        box.fill("lamp was used")
+        box.press("Enter")
+        settle(first)
+        press(first, ref, "Reject")
+        print("new_ledger_rows_after_reject", len(rows()) - before)
+        print("second_tab_still_shows_the_card", card(second, ref).count())
+        press(second, ref, "Approve")
+        shot(second, "14_02_02_stale_tab")
+        print("new_ledger_rows_after_the_stale_approve", len(rows()) - before)
+    browser.close()
 
 # %%
-print("cell", "streamlit_page")
-screen_path = root / "dataflow" / "ui" / "screens" / "14_02_02.png"
-committed = screen_path.read_bytes() if screen_path.is_file() else b""
-try:
-    shot = run_page_shot(
-        "dataflow/ui/streamlit_desk.py",
-        screen_path,
-        extra_env={"DATAFLOW_UI_DEMO": "approval"},
-        wait_text="Approve",
-    )
-    print("http_status", shot.get("status"))
-    print("url", shot.get("url"))
-    print("body_head", shot.get("body_head"))
-    print("screenshot", shot.get("screenshot"))
-finally:
-    if committed:
-        screen_path.write_bytes(committed)
-        print("restored_screenshot", True)
-    elif screen_path.is_file():
-        print("screenshot_new", screen_path.as_posix())
-
-# %% [markdown]
-# restore: screenshot bytes were put back when they already lived in git
+print("cell", "BREAK the resume carries no run context (DATAFLOW_UI_NO_REVIEWER=1)")
+before = len(rows())
+with sync_playwright() as player:
+    browser = player.chromium.launch(headless=True)
+    with PageServer({**STORE_ENV, "DATAFLOW_UI_NO_REVIEWER": "1"}) as server:
+        customer, ref = park(browser, server.url)
+        press(reviewer(browser, server.url, "reviewer-1"), ref, "Approve")
+    browser.close()
+print("new_ledger_rows", rows()[before:])
+print("fix", "unset DATAFLOW_UI_NO_REVIEWER: decide() passes context=DeskContext(actor_id=reviewer), and the row says who approved it")

@@ -179,10 +179,9 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 13_02_03_skill_in_deep_agent.py  the same Skill in create_deep_agent: what the model sees, and what it opens
 13_02_04_fat_vs_thin.py       fat vs thin tokens, L3 pointer brings the policy line
 13_02_06_three_doors.py       python, MCP, Skill traces; a planted Skill writes, allowed-tools stops nothing, the port does
-14_01_03_stream_streamlit.py  tokens then nodes; invoke waits; Streamlit page serves
-14_01_04_tool_and_park_cards.py  tool card and park card; raw JSON looks like a crash
-14_02_02_approval_screen.py   approve writes, reject misses, edit changes amount
-14_02_04_inbox.py             two parked rows, resolve by name, planted crossed resume
+14_01_03_stream_streamlit.py  the chat page in a browser: progress lines, the answer typing, sources; every node's tokens let the grader's JSON in
+14_01_04_tool_and_park_cards.py  a refund parks with a reference, a reload still finds it in the store; a session saver loses it
+14_02_02_approval_screen.py   the review page in a second browser: Approve names the reviewer, a restart keeps the park, Reject needs a reason; no context, no name
 15_01_02_playwright_status.py  status fixture, outage line, file:// blocked
 15_01_05_malicious_page.py     unguarded follows the page, sandboxed parks or refuses
 15_02_02_read_harness.py       AGENTS.md, allowed edit, denied shell miss

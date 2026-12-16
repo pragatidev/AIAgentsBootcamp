@@ -24,7 +24,6 @@ from langchain_core.messages import AIMessageChunk
 from langgraph.types import Command
 
 from config import get_chat_model
-from dataflow.ambient.inbox import list_parked
 from dataflow.envelope import DeskContext
 from dataflow.graphs.rag_graph import build_rag_graph
 from dataflow.graphs.v4_hitl import build_v4_hitl
@@ -195,42 +194,3 @@ def decide(desk: Any, thread_id: str, action: str, reviewer: str, reason: str = 
     else:
         desk.invoke(Command(resume=answer), thread_config(thread_id), context=DeskContext(actor_id=reviewer, user_id=reviewer))
     return {"thread_id": thread_id, "acted": True, "reply": ticket_status(desk, thread_id).get("reply", "")}
-
-
-# The September inbox page's helpers. Section 32's review page uses list_parked directly.
-
-
-def _age_seconds(parked_at: Any) -> float:
-    import time
-    from datetime import datetime
-
-    now = time.time()
-    if parked_at is None or parked_at == "":
-        return 0.0
-    if isinstance(parked_at, (int, float)):
-        return max(0.0, now - float(parked_at))
-    text = str(parked_at).strip()
-    if not text:
-        return 0.0
-    try:
-        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
-        return max(0.0, now - dt.timestamp())
-    except ValueError:
-        return 0.0
-
-
-def inbox_rows(checkpointer: Any, graph: Any) -> list[dict[str, Any]]:
-    """One row per parked thread: id, age in seconds, payload."""
-    rows = list_parked(checkpointer, graph)
-    out: list[dict[str, Any]] = []
-    for row in rows:
-        out.append(
-            {
-                "thread_id": row.get("thread_id"),
-                "age_seconds": round(_age_seconds(row.get("parked_at")), 1),
-                "payload": row.get("payload"),
-                "ticket": row.get("ticket"),
-                "parked_at": row.get("parked_at"),
-            }
-        )
-    return out
