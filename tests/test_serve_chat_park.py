@@ -55,7 +55,7 @@ def park_on_chat(client) -> str:
     parked = [e for e in events(response) if e.get("parked")]
     assert len(parked) == 1
     assert parked[0]["thread_id"].startswith("df-")
-    assert parked[0]["payload"]["order_id"] == "DF-1001"
+    assert set(parked[0]) == {"parked", "thread_id"}
     return parked[0]["thread_id"]
 
 
@@ -92,7 +92,21 @@ def test_the_fixture_chat_is_unchanged(door, monkeypatch):
     monkeypatch.setenv("DATAFLOW_UI_MODEL", "fixture")
     parked = [e for e in events(door.post("/chat", json={"question": REFUND})) if e.get("parked")]
     assert len(parked) == 1 and parked[0]["thread_id"] == ""
-    assert parked[0]["payload"]["amount"] == 89.0
+    assert set(parked[0]) == {"parked", "thread_id"}
+
+
+def test_the_parked_event_sends_the_reference_and_the_flag_not_the_reviewers_card(door):
+    """The customer's browser gets the reference and the flag. The card (the action, the order,
+    the amount, the reviewer's question) stays on the door, where POST /run reads it."""
+    response = door.post("/chat", json={"question": REFUND})
+    parked = [e for e in events(response) if e.get("parked")]
+    assert parked == [{"parked": True, "thread_id": parked[0]["thread_id"]}]
+    for card_word in ('"payload"', '"question"', '"action"', '"order_id"', '"amount"'):
+        assert card_word not in response.text
+    held = door.post("/run", json={"thread_id": parked[0]["thread_id"]}).json()
+    assert held["parked"] is True
+    assert held["payload"]["order_id"] == "DF-1001" and held["payload"]["amount"] == 49.0
+    assert held["payload"]["question"]
 
 
 def test_the_thin_page_shows_the_reference():

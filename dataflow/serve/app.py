@@ -885,7 +885,7 @@ try:
                 yield _sse(
                     {
                         "parked": True, "thread_id": result.get("thread_id") or "",
-                        "payload": result.get("interrupt") or {},
+                        # the reviewer's card stays on the door: POST /run and the review page read it
                     }
                 )
             yield _sse({"done": True})
