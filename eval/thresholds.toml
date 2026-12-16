@@ -6,7 +6,7 @@ context_recall = 0.60
 refused_correctly = 0.50
 
 [tracked.max_drop]
-faithfulness = 0.04
+faithfulness = 0.05  # one row of 21 is 0.048: one row may flip on a real model, two may not
 context_recall = 0.04
 refused_correctly = 0.15
 

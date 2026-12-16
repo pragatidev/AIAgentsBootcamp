@@ -86,3 +86,11 @@ def test_the_workflow_job_is_named_for_what_it_checks():
     assert "name: Eval gate" not in text
     assert "plumbing" in text and "red-team" in text
     assert "The quality gate is `python scripts/eval_ci.py` with no flag" in text
+
+
+def test_one_flipped_faithfulness_row_of_21_passes_and_two_fail():
+    mod = _load_eval_ci()
+    thresholds = mod.load_thresholds(ROOT / "eval" / "thresholds.toml")
+    baseline = 16 / 21
+    assert mod._verdict("faithfulness", 15 / 21, baseline, thresholds) == "PASS"
+    assert mod._verdict("faithfulness", 14 / 21, baseline, thresholds) == "FAIL"
