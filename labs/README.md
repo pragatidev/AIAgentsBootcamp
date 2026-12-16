@@ -150,7 +150,7 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 10_03_06_qa_checklist.py  empty path is the find, parked UI test, path filled
 11_01_03_unguarded_comply.py  escalate.md through the unguarded desk
 11_01_05_wiki_injection.py  type the plant and the box: in-memory index, fence holds, both desks, RAG graph boxed
-11_01_07_allowlist.py  anon blocked at the port, typo turns the golden row red
+11_01_07_allowlist.py  anon refused at the port in the run; the typo, run for real, turns the golden row red
 11_02_02_confirm_refund.py  park, deny, approve, write-before-interrupt double charge
 11_02_04_actor_id.py  actor=reviewer-1 on the trace, admin fallback is the miss
 11_02_06_pii.py  email redacted, key leaks, then SecretFilterMiddleware
