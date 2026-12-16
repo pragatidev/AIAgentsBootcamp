@@ -654,7 +654,7 @@ def run_ticket(
         tid = tid[:255]
     actor = actor or "anon"
     if use_fixture_model():
-        body = _fixture_run(ticket, tid, actor, resume)
+        body = _refund_status_run(ticket, tid, actor, resume) or _fixture_run(ticket, tid, actor, resume)
         tokens = {"input": 0, "output": 0, "total": 0}
         trace_path = ""
         from config import chat_model_id

@@ -62,3 +62,10 @@ def test_the_golden_row_asks_the_new_question_and_scores_it(monkeypatch):
     assert score_golden_row(row, run_status(row))["context_recall"] == 1
     monkeypatch.setenv("DATAFLOW_NO_REFUND_STATUS", "1")
     assert score_golden_row(row, run_status(row))["context_recall"] == 0
+
+
+def test_the_fixture_door_answers_the_status_question_too(ledger, monkeypatch):
+    # the smoke's offline test runs the door on its fixture model; the status read needs no model
+    monkeypatch.setenv("DATAFLOW_UI_MODEL", "fixture")
+    body = serve.run_ticket("Where is my refund for order DF-1001?", None, "anon")
+    assert body["route"] == "refund_status" and body["parked"] is False
