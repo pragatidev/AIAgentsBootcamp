@@ -94,7 +94,7 @@ PAGE_HTML = """<!DOCTYPE html>
           if (payload.parked) {
             const el = document.createElement('div');
             el.className = 'parked';
-            el.textContent = 'parked';
+            el.textContent = payload.thread_id ? 'parked. Your reference is ' + payload.thread_id : 'parked';
             extra.appendChild(el);
           }
         }
@@ -868,7 +868,7 @@ try:
         async def generate():
             import asyncio
 
-            result = await asyncio.to_thread(desk_reply, question)
+            result = await asyncio.to_thread(chat_reply, question)
             text = str(result.get("answer") or "")
             step = 8 if use_fixture_model() else 24
             delay = 0.12 if use_fixture_model() else 0.02
@@ -884,7 +884,7 @@ try:
             if result.get("parked"):
                 yield _sse(
                     {
-                        "parked": True,
+                        "parked": True, "thread_id": result.get("thread_id") or "",
                         "payload": result.get("interrupt") or {},
                     }
                 )
@@ -1009,3 +1009,27 @@ try:
 
 except ImportError:
     app = None
+
+
+def chat_reply(question: str) -> dict[str, Any]:
+    """What POST /chat answers. A refund goes through the door's own refund graph and saver.
+
+    run_ticket is the path POST /run takes: get_graph("refund") on get_saver(), so the
+    park lives where POST /run, or the screen's review page on the same store, can find
+    it and approve it by its thread id. The thread id rides back with the parked event,
+    and the page shows it as the customer's reference. Questions, and the fixture model,
+    are desk_reply as before.
+    """
+    if use_fixture_model() or not _looks_like_refund(question):
+        return desk_reply(question)
+    body = run_ticket(question, None, "anon")
+    out: dict[str, Any] = {
+        "answer": str(body.get("reply") or ""),
+        "citation": None,
+        "refuse": False,
+        "parked": bool(body.get("parked")),
+        "thread_id": str(body.get("thread_id") or ""),
+    }
+    if out["parked"]:
+        out["interrupt"] = body.get("payload") or {}
+    return out
