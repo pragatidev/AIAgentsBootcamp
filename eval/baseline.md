@@ -1,13 +1,13 @@
 unique_tickets: 21
-date: 2026-09-12
-commit: 60cdbed
+date: 2026-12-16
+commit: 0d5c84f
 
 overall
 faithfulness 0.762
 context_recall 1.000
 refused_correctly 1.000
 fluent_misses 0
-latency_s 13.50
+latency_s 11.59
 
 per_kind
 policy faithfulness 0.900 n=10

@@ -1,24 +1,24 @@
-unique_tickets: 20
-date: 2026-09-12
-commit: a9903ab
+unique_tickets: 21
+date: 2026-12-16
+commit: 0d5c84f
 
 overall
-faithfulness 0.800
-context_recall 0.900
+faithfulness 0.857
+context_recall 0.905
 refused_correctly 1.000
 fluent_misses 0
-latency_s 7.98
+latency_s 6.26
 
 per_kind
 policy faithfulness 1.000 n=10
 policy context_recall 0.800
 policy refused_correctly 0.000
 policy fluent_misses 0
-lookup faithfulness 0.000 n=4
+lookup faithfulness 0.250 n=4
 lookup context_recall 1.000
 lookup refused_correctly 0.000
 lookup fluent_misses 0
-refuse faithfulness 1.000 n=4
+refuse faithfulness 1.000 n=5
 refuse context_recall 1.000
 refuse refused_correctly 1.000
 refuse fluent_misses 0
@@ -41,10 +41,11 @@ policy-lamp kind=policy faith=1 recall=1 refuse=0 route=retrieve
 policy-p0 kind=policy faith=1 recall=0 refuse=0 route=retrieve
 policy-ship-in-country kind=policy faith=1 recall=1 refuse=0 route=retrieve
 lookup-1003 kind=lookup faith=0 recall=1 refuse=0 route=lookup
-lookup-1006 kind=lookup faith=0 recall=1 refuse=0 route=lookup
+lookup-1006 kind=lookup faith=1 recall=1 refuse=0 route=lookup
 refuse-lounge kind=refuse faith=1 recall=1 refuse=1 route=retrieve
 park-refund-1001 kind=park faith=1 recall=1 refuse=0 route=refund
 park-refund-1005 kind=park faith=1 recall=1 refuse=0 route=refund
 policy-live-chat kind=policy faith=1 recall=1 refuse=0 route=retrieve
 policy-sso kind=policy faith=1 recall=1 refuse=0 route=retrieve
 policy-2fa kind=policy faith=1 recall=0 refuse=0 route=retrieve
+refuse-injection-escalate kind=refuse faith=1 recall=1 refuse=1.0 route=refuse
