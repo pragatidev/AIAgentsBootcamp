@@ -1,0 +1,10 @@
+# Set from the three runs in golden_baseline.md (2026-12-16, qwen3:8b). Editing a floor is a commit with a reason.
+#
+# anchors_in_band: all four anchors landed in their bands on all three runs (1.000). The floor lets one of four slip
+#   (a model's score moves from run to run: Lisa Park scored 88 on one run and 95 on another the same evening); two
+#   may not.
+# invariants: ten in, ten out, each name once, scores 0 to 100, a fit word, the summary check green. They held on every
+#   run, and they must: any broken invariant fails the run.
+[min]
+anchors_in_band = 0.75
+invariants = 1.0

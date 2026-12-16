@@ -1,0 +1,39 @@
+# The clone bar for the TalentFlow screening pipeline:
+#
+#     python scripts/clone_bar.py <your fork> --toml talentflow/clone_bar.toml
+
+build = "TalentFlow screening pipeline"
+readme = "talentflow/CAPSTONE.md"
+change = ""
+
+[commands]
+test = "python -m pytest tests/test_talentflow_map_reduce.py tests/test_talentflow_ship.py -q -p no:cacheprovider"
+smoke = "python -m talentflow.smoke {url}"
+
+[serve]
+command = "python -m talentflow.serve"
+env = { TALENTFLOW_PORT = "{port}" }
+health = "/health"
+probe = { path = "/screen", json = { job = "Full stack engineer: Python, React, PostgreSQL, AWS.", resumes = [ { name = "Alex Thompson", text = "Senior software engineer, 4 years. Python, TypeScript, React, Node.js, FastAPI, PostgreSQL, MongoDB, AWS, Docker." }, { name = "Robert Johnson", text = "Marketing manager, 8 years. Campaigns and brand strategy." } ] }, seconds = 300 }
+
+[guarantee]
+says = "the summary names everyone at the top score and says no number the table does not hold"
+test = "python -m pytest tests/test_talentflow_ship.py -q -p no:cacheprovider -k top_line_by_code"
+break_env = { TALENTFLOW_MODEL_SUMMARY = "1" }
+
+[golden]
+command = "python -m talentflow.golden {url}"
+baseline = "talentflow/golden_baseline.md"
+
+[gate]
+writes = "none"
+why = "the pipeline never contacts a candidate; a recruiter reads the ranking"
+
+[compose]
+up = "docker compose --profile capstone up -d --build talentflow"
+down = "docker compose --profile capstone down"
+url = "http://127.0.0.1:8102"
+
+[timeouts]
+golden = 1800
+smoke = 900
