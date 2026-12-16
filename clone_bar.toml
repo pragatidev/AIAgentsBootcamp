@@ -1,0 +1,38 @@
+# The clone bar for the DataFlow support desk. A stranger runs it on a fresh clone:
+#
+#     python scripts/clone_bar.py <your fork's URL or folder>
+#
+# Every command below is one you already ran in the course. A leading "python" runs on the bar's interpreter,
+# {url} is the door's address and {port} its port. Rows 1 and 9 are read by a person: readme and change.
+
+build = "DataFlow support desk"
+readme = "README.md"
+change = ""
+
+[commands]
+test = "python -m pytest -q -p no:cacheprovider"
+smoke = "python deploy/smoke.py {url}"
+
+[serve]
+command = "python scripts/serve_dataflow.py"
+env = { DATAFLOW_UI_PORT = "{port}", DATAFLOW_CHECKPOINTER = "memory" }
+health = "/health"
+probe = { path = "/run", json = { ticket = "Where is order DF-1002? Tracking still says in transit." } }
+
+[guarantee]
+says = "the desk refuses when nothing passes the grade"
+test = "python -m pytest tests/test_nodes_dataflow.py -q -p no:cacheprovider -k refuse"
+
+[golden]
+command = "python scripts/eval_ci.py"
+baseline = "eval/baseline.md"
+
+[gate]
+writes = "issue_refund parks for reviewer-1, reviewer-2 or desk-lead"
+test = "python -m pytest tests/test_dataflow_hitl.py -q -p no:cacheprovider"
+
+[compose]
+up = "docker compose --profile ship up -d --build --wait dataflow"
+down = "docker compose --profile ship down -v"
+url = "http://127.0.0.1:8000"
+env = { DATAFLOW_TAG = "clonebar" }
