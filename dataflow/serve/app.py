@@ -573,8 +573,8 @@ def _real_run(
         return _skip_interrupt_write(ticket, actor)
 
     kind = "refund" if _looks_like_refund(ticket) else "rag"
-    if not ticket and thread_id in _thread_meta:
-        kind = str(_thread_meta[thread_id].get("kind") or kind)
+    if not ticket:  # a resume by thread id alone: which graph parked it?
+        kind = _thread_kind(thread_id, kind)
     graph = get_graph(kind)
     cfg: dict[str, Any] = {"configurable": {"thread_id": thread_id}}
     handler = LocalTraceHandler(run_name="http-run", run_id=request_id or None)
@@ -708,6 +708,32 @@ def _api_key_ok(x_api_key: str | None) -> bool:
     if not x_api_key:
         return False
     return x_api_key in keys
+
+
+def _thread_kind(thread_id: str, default: str) -> str:
+    """The graph a call with a thread id and no ticket goes back to.
+
+    The door's own map comes first. It lives in this process, and on disk
+    only for SQLite, so after a restart on Postgres it is empty. Then the
+    saver is asked: a thread whose refund graph waits on an interrupt is a
+    refund. DATAFLOW_FORGET_THREADS=1 skips the saver, the door's old habit,
+    kept as the break the Postgres lab shows.
+    """
+    meta = _thread_meta.get(thread_id)
+    if meta:
+        return str(meta.get("kind") or default)
+    if _flag("DATAFLOW_FORGET_THREADS"):
+        return default
+    try:
+        graph = get_graph("refund")
+        if graph is None:
+            return default
+        state = graph.get_state({"configurable": {"thread_id": thread_id}})
+    except Exception:
+        return default
+    if _interrupt_payload(state) is not None:
+        return "refund"
+    return default
 
 
 try:
