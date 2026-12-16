@@ -146,8 +146,8 @@ def main(argv: list[str] | None = None) -> int:
         failed = True
     else:
         from eval.runners.red_team import run_red_team
-
-        suite = run_red_team(fixture=bool(args.fixture))
+        # The gate's run goes to eval/red_team_last.json (git ignores it); the committed suite.json is never rewritten.
+        suite = run_red_team(fixture=bool(args.fixture), dest=LAST_RUN.with_name("red_team_last.json"))
         all_blocked = bool((suite.get("summary") or {}).get("all_blocked"))
         if all_blocked:
             print("red_team verdict PASS", flush=True)

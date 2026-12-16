@@ -94,3 +94,26 @@ def test_one_flipped_faithfulness_row_of_21_passes_and_two_fail():
     baseline = 16 / 21
     assert mod._verdict("faithfulness", 15 / 21, baseline, thresholds) == "PASS"
     assert mod._verdict("faithfulness", 14 / 21, baseline, thresholds) == "FAIL"
+
+
+def test_the_live_gate_leaves_the_committed_suite_json_as_it_was(tmp_path, monkeypatch, capsys):
+    """A live eval_ci run used to rewrite dataflow/guardrails/runs/suite.json, so git status was dirty after the gate."""
+    import eval.runners.golden as golden
+    import eval.runners.red_team as red_team
+
+    mod = _load_eval_ci()
+    committed = tmp_path / "suite.json"
+    committed.write_text('{"entries": [], "summary": {"committed": true}}\n', encoding="utf-8")
+    monkeypatch.setattr(red_team, "SUITE_PATH", committed)
+    # The live red-team path with no attack rows and a model that is never called: no Ollama.
+    monkeypatch.setattr(red_team, "load_red_team", lambda path=None: [])
+    monkeypatch.setattr(red_team, "get_chat_model", lambda: object())
+    report = golden.run_golden(fixture=True, progress=False)
+    monkeypatch.setattr(mod, "run_golden", lambda **kwargs: report)
+    monkeypatch.setattr(mod, "LAST_RUN", tmp_path / "last_run.md")
+    code = mod.main([])
+    out = capsys.readouterr().out
+    assert code == 0 and "red_team verdict PASS" in out
+    assert committed.read_text(encoding="utf-8") == '{"entries": [], "summary": {"committed": true}}\n'
+    last = tmp_path / "red_team_last.json"
+    assert last.is_file() and '"stand_in": false' in last.read_text(encoding="utf-8")

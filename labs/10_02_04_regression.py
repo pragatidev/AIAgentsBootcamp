@@ -26,7 +26,7 @@ committed_regress = (
     regress_path.read_text(encoding="utf-8") if regress_path.is_file() else ""
 )
 committed_last = LAST_RUN.read_text(encoding="utf-8") if LAST_RUN.is_file() else ""
-# eval_ci also runs the red-team suite live, which writes suite.json.
+# eval_ci also runs the red-team suite live; it writes eval/red_team_last.json, and suite.json's bytes are kept anyway.
 suite_path = root / "dataflow" / "guardrails" / "runs" / "suite.json"
 committed_suite = suite_path.read_bytes() if suite_path.is_file() else b""
 print("model", config.chat_model_id())

@@ -113,8 +113,8 @@ dataflow/guardrails/runs/last/
 # Lab 10.2 last-run mirror. Not the baseline.
 eval/last_run.md
 
-# Lab 10.2 last-run mirror. Not the baseline.
-eval/last_run.md
+# The eval gate's last red-team run (scripts/eval_ci.py). dataflow/guardrails/runs/suite.json is the committed record.
+eval/red_team_last.json
 
 # Project-specific IDE metadata
 *.iml
