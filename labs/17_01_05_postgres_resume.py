@@ -1,10 +1,14 @@
 # %% [markdown]
 # Wire PostgresSaver and resume a parked DataFlow refund.
 #
-# When this works, a refund parks, the process is killed, resume without
-# thread_id starts over, the same thread_id still prints the parked payload.
-# Postgres is tried once. BLOCKED ON DOCKER when the URL is unreachable.
-# SQLite proves the same kill-and-resume shape.
+# When this works: the door runs on Postgres, a refund parks, the server is
+# killed, a new server starts, and the reviewer's approve by thread id alone
+# issues the refund: one ledger row. The break restarts the door with
+# DATAFLOW_FORGET_THREADS=1, the door's old habit of keeping its thread map
+# in memory: the approve comes back 200 with an empty reply and no refund,
+# while the park is still in Postgres. Last, a resume without the thread id
+# starts a new conversation. Start Postgres first: docker compose up -d postgres.
+# If Postgres does not answer, the lab says so and runs on SQLite instead.
 
 # %%
 from pathlib import Path
@@ -28,11 +32,11 @@ import config
 print("model", config.chat_model_id())
 print("cue", "dataflow/serve/app.py focus PostgresSaver")
 
-refunds = tempfile.NamedTemporaryFile(prefix="refunds-", suffix=".jsonl", delete=False)
-refunds.close()
-sqlite_path = root / "dataflow" / "data" / "serve_checkpoints.sqlite"
-http_log = tempfile.NamedTemporaryFile(prefix="http-", suffix=".jsonl", delete=False)
-http_log.close()
+work = Path(tempfile.mkdtemp(prefix="pg-resume-"))
+refunds = work / "refunds.jsonl"
+http_log = work / "http.jsonl"
+sqlite_path = work / "serve_checkpoints.sqlite"
+ticket = "Please refund order DF-1001. The desk lamp is unused."
 
 
 def free_port() -> int:
@@ -43,7 +47,7 @@ def free_port() -> int:
     return port
 
 
-def wait_health(url: str, tries: int = 80) -> None:
+def wait_health(url: str, tries: int = 120) -> None:
     last = ""
     for _ in range(tries):
         try:
@@ -63,7 +67,7 @@ def post_json(url: str, payload: dict):
         url, data=data, headers={"Content-Type": "application/json"}
     )
     try:
-        with urllib.request.urlopen(req, timeout=180) as resp:
+        with urllib.request.urlopen(req, timeout=300) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raw = exc.read().decode("utf-8", errors="replace")
@@ -73,23 +77,42 @@ def post_json(url: str, payload: dict):
             return exc.code, {"raw": raw}
 
 
-def start_server(port: int) -> subprocess.Popen:
+def ledger() -> list:
+    if not refunds.is_file():
+        return []
+    return [json.loads(line) for line in refunds.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def start_server(extra: dict | None = None):
+    port = free_port()
     env = os.environ.copy()
     env.pop("DATAFLOW_UI_MODEL", None)
     env.pop("DATAFLOW_API_KEYS", None)
+    env.pop("DATAFLOW_FORGET_THREADS", None)
     env["DATAFLOW_UI_PORT"] = str(port)
-    env["DATAFLOW_CHECKPOINTER"] = "sqlite"
-    env["DATAFLOW_SQLITE_PATH"] = str(sqlite_path)
-    env["DATAFLOW_REFUNDS_PATH"] = refunds.name
-    env["DATAFLOW_HTTP_LOG"] = http_log.name
-    return subprocess.Popen(
+    if use_postgres:
+        env["DATAFLOW_CHECKPOINTER"] = "postgres"
+        env["DATAFLOW_PG_URL"] = pg_url
+    else:
+        env["DATAFLOW_CHECKPOINTER"] = "sqlite"
+        env["DATAFLOW_SQLITE_PATH"] = str(sqlite_path)
+    env["DATAFLOW_REFUNDS_PATH"] = str(refunds)
+    env["DATAFLOW_HTTP_LOG"] = str(http_log)
+    if extra:
+        env.update(extra)
+    proc = subprocess.Popen(
         [sys.executable, str(root / "scripts" / "serve_dataflow.py")],
         cwd=str(root),
         env=env,
     )
+    url = "http://127.0.0.1:" + str(port)
+    wait_health(url)
+    print("server_up", url, "pid", proc.pid, "checkpointer", env["DATAFLOW_CHECKPOINTER"])
+    return proc, url
 
 
-def stop_server(proc: subprocess.Popen) -> None:
+def kill_server(proc: subprocess.Popen) -> None:
+    print("killing_process", proc.pid)
     proc.kill()
     try:
         proc.wait(timeout=8)
@@ -112,79 +135,91 @@ print("trying_postgres", pg_url)
 try:
     import psycopg
 
-    conn = psycopg.connect(pg_url, connect_timeout=2)
+    conn = psycopg.connect(pg_url, connect_timeout=5)
     conn.close()
+    use_postgres = True
     print("postgres_reachable", True)
 except Exception as exc:
-    print("BLOCKED ON DOCKER")
+    use_postgres = False
+    print("postgres_reachable", False)
     print("postgres_error", type(exc).__name__ + ":", exc)
-    print("Postgres is not up: start Docker Desktop, run docker compose up -d postgres, wait a few seconds, run again.")
-    print("sqlite_fallback proving the same kill-and-resume shape")
+    print("Postgres is not up, so this run uses SQLite, a file on this machine. To run it on Postgres: start Docker Desktop,")
+    print("run docker compose up -d postgres, wait a few seconds, and run this lab again.")
 
 # %%
-print("cell", "kill_and_resume_sqlite")
-for extra in ("", "-wal", "-shm", ".meta.json"):
-    leftover = Path(str(sqlite_path) + extra)
-    if leftover.exists():
-        leftover.unlink()
-sqlite_path.parent.mkdir(parents=True, exist_ok=True)
-
-port = free_port()
-proc = start_server(port)
-url = "http://127.0.0.1:" + str(port)
-print("url", url)
-ticket = "Please refund order DF-1001. The desk lamp is unused."
+print("cell", "park_then_kill")
+proc, url = start_server()
 try:
-    wait_health(url)
     code, parked = post_json(url + "/run", {"ticket": ticket})
     print("park_status", code)
-    print("parked", parked.get("parked") if isinstance(parked, dict) else None)
-    print("park_thread", parked.get("thread_id") if isinstance(parked, dict) else None)
-    print("park_payload", parked.get("payload") if isinstance(parked, dict) else parked)
-    tid = parked.get("thread_id") if isinstance(parked, dict) else None
-    print("killing_process", proc.pid)
-    stop_server(proc)
-    proc = None
-    print("restarting")
-    time.sleep(0.5)
-    port = free_port()
-    url = "http://127.0.0.1:" + str(port)
-    print("restart_url", url)
-    proc = start_server(port)
-    wait_health(url)
-    code, fresh = post_json(url + "/run", {"ticket": ticket})
-    print("without_thread_status", code)
-    print(
-        "without_thread_id",
-        fresh.get("thread_id") if isinstance(fresh, dict) else None,
-    )
-    print(
-        "without_thread_starts_over",
-        (fresh.get("thread_id") if isinstance(fresh, dict) else None) != tid,
-    )
+    print("parked", parked.get("parked"))
+    print("park_thread", parked.get("thread_id"))
+    print("park_question", (parked.get("payload") or {}).get("question"))
+    tid = parked.get("thread_id")
+finally:
+    kill_server(proc)
+print("ledger_rows_after_park", len(ledger()))
+
+# %%
+print("cell", "break_the_door_forgets_the_thread")
+proc, url = start_server({"DATAFLOW_FORGET_THREADS": "1"})
+try:
+    code, body = post_json(url + "/run", {"thread_id": tid, "resume": "approve"})
+    print("forgetful_approve_status", code)
+    print("forgetful_approve_parked", body.get("parked"))
+    print("forgetful_approve_route", body.get("route"))
+    print("forgetful_approve_reply", repr(body.get("reply")))
+    print("forgetful_ledger_rows", len(ledger()))
+    if not use_postgres:
+        print("On SQLite the door also keeps its thread map in a file beside the database, so this break shows on Postgres.")
+finally:
+    kill_server(proc)
+
+# %%
+print("cell", "fix_the_door_asks_the_saver")
+proc, url = start_server()
+try:
     code, same = post_json(url + "/run", {"thread_id": tid})
     print("with_thread_status", code)
-    print("with_thread_parked", same.get("parked") if isinstance(same, dict) else None)
-    print("with_thread_payload", same.get("payload") if isinstance(same, dict) else same)
-    print(
-        "same_thread",
-        (same.get("thread_id") if isinstance(same, dict) else None) == tid,
-    )
+    print("with_thread_parked", same.get("parked"))
+    print("with_thread_question", (same.get("payload") or {}).get("question"))
+    code, done = post_json(url + "/run", {"thread_id": tid, "resume": "approve"})
+    print("approve_status", code)
+    print("approve_reply", done.get("reply"))
+    rows = ledger()
+    print("ledger_rows", len(rows))
+    for row in rows:
+        print("ledger_row", json.dumps(row))
+
+    print("cell", "resume_without_the_thread_id")
+    code, fresh = post_json(url + "/run", {"ticket": ticket})
+    print("without_thread_status", code)
+    print("without_thread_id", fresh.get("thread_id"))
+    print("without_thread_starts_over", fresh.get("thread_id") != tid)
 finally:
-    if proc is not None:
-        stop_server(proc)
+    kill_server(proc)
+
+# %%
+print("cell", "count_the_thread_in_postgres")
+if use_postgres:
+    with psycopg.connect(pg_url) as conn:
+        for table in ("checkpoints", "checkpoint_writes", "checkpoint_blobs"):
+            count = conn.execute(
+                "select count(*) from " + table + " where thread_id = %s", (tid,)
+            ).fetchone()[0]
+            print("rows_for_thread", table, count)
+        names = conn.execute(
+            "select table_name from information_schema.tables"
+            " where table_schema = 'public' and table_name like 'checkpoint%' order by 1"
+        ).fetchall()
+        print("setup_made", [n[0] for n in names])
+else:
+    print("skipped: this run used SQLite")
 
 # %% [markdown]
-# restore the committed copy so the repo stays clean; delete this cell to keep yours
+# restore: the lab wrote only to its own temp folder; delete this cell to keep it
 
 # %%
 print("cell", "restore")
-time.sleep(1.0)
-for extra in ("", "-wal", "-shm", ".meta.json"):
-    leftover = Path(str(sqlite_path) + extra)
-    if leftover.exists():
-        try:
-            leftover.unlink()
-        except OSError as exc:
-            print("unlink_blocked", leftover.name, exc)
-print("removed sqlite sidecar")
+print("temp_folder", work.as_posix())
+print("repo files untouched")

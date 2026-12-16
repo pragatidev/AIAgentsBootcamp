@@ -192,7 +192,7 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 16_02_03_adk.py                missing job loops, then DataFlow job stops
 16_02_04_rubric.py             planted empty LangGraph loss fails, table passes
 17_01_03_serve.py              health, 422 on free text, ticket prints thread_id
-17_01_05_postgres_resume.py    kill and resume parked refund; sqlite if no Postgres
+17_01_05_postgres_resume.py    park on Postgres, kill, approve by thread id after restart
 17_01_06_secrets.py            .dockerignore excludes .env; config still finds the model
 17_02_02_actor_header.py       401, allowlist refuse, reviewer parks, skip-key break
 17_02_04_rate_limit.py         burst 20, 429 Retry-After, second key 200, limit off
