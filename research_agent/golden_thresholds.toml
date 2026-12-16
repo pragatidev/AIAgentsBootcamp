@@ -1,0 +1,9 @@
+# Set from the three runs in golden_baseline.md (2026-12-16, qwen3:8b). Editing a floor is a commit with a reason.
+#
+# sensor_green: the lowest of the three runs was 0.75 (one of four reports was never written on one run; the door
+#   said "the agent wrote no report"). One row of four may fail on a local 8B model; two may not.
+# must_read_recall: every run read every must-read file (1.000 three times). The floor lets one of the three files
+#   slip, the same one-row rule; two missed files fail.
+[min]
+sensor_green = 0.75
+must_read_recall = 0.667

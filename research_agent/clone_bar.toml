@@ -1,0 +1,39 @@
+# The clone bar for the research and report agent:
+#
+#     python scripts/clone_bar.py <your fork> --toml research_agent/clone_bar.toml
+
+build = "research and report agent"
+readme = "research_agent/CAPSTONE.md"
+change = ""
+
+[commands]
+test = "python -m pytest tests/test_research_agent.py tests/test_research_ship.py -q -p no:cacheprovider"
+smoke = "python -m research_agent.smoke {url}"
+
+[serve]
+command = "python -m research_agent.serve"
+env = { RESEARCH_PORT = "{port}" }
+health = "/health"
+probe = { path = "/report", json = { question = "What does DataFlow's return policy say about unused items? Write a short report with sources." }, seconds = 600 }
+
+[guarantee]
+says = "every cited file was read: Sources come from the read log"
+test = "python -m pytest tests/test_research_ship.py -q -p no:cacheprovider -k sources_by_code"
+break_env = { RESEARCH_MODEL_SOURCES = "1" }
+
+[golden]
+command = "python -m research_agent.golden {url}"
+baseline = "research_agent/golden_baseline.md"
+
+[gate]
+writes = "none"
+why = "it writes a report a person reads; no tool writes to DataFlow"
+
+[compose]
+up = "docker compose --profile capstone up -d --build research"
+down = "docker compose --profile capstone down"
+url = "http://127.0.0.1:8101"
+
+[timeouts]
+golden = 3600
+smoke = 900

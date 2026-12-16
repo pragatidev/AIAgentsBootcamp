@@ -1,0 +1,4 @@
+{"id": "shipping-delays", "question": "Why do customers complain about shipping delays, and which shipping policy lines apply? Write a short report with sources.", "must_read": ["wiki/shipping.md"]}
+{"id": "return-reasons", "question": "What are the main reasons customers ask for returns or refunds, and which policy lines apply? Write a short report with sources.", "must_read": ["wiki/return_policy.md"]}
+{"id": "plan-pricing", "question": "How are DataFlow's plans priced, and what does each plan include? Write a short report with sources.", "must_read": ["knowledge_base/business_data/billing_and_pricing.csv"]}
+{"id": "no-answer-store-pickup", "question": "What do customers say about picking up their orders in a DataFlow retail store? Write a short report with sources.", "must_read": [], "answerable": false}
