@@ -56,7 +56,9 @@ def test_hung_ticket_marked_with_fixture_and_planted_sleep():
         slow_seconds=4.0,
         progress=False,
     )
+    # The planted sleep fires on the first lookup_order call, and the two tickets race to it on two threads, so either
+    # ticket can be the one that hangs. What must hold: exactly one is HUNG and the other still finishes.
     statuses = {row["id"]: row["status"] for row in report["rows"]}
-    assert statuses.get("slow-lookup") == "HUNG"
-    assert "HUNG" in {row["status"] for row in report["rows"]}
+    assert set(statuses) == {"slow-lookup", "fast-lookup"}
+    assert sorted(statuses.values()) == ["HUNG", "ok"]
     assert p95.__name__ == "p95"
