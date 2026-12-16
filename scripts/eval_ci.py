@@ -107,10 +107,10 @@ def main(argv: list[str] | None = None) -> int:
         retrieve_k=args.retrieve_k,
         progress=True,
     )
-    write_metrics_file(LAST_RUN, int(report["unique_tickets"]), list(report["scores"]))
+    write_metrics_file(LAST_RUN, int(report["unique_tickets"]), list(report["scores"]), model=report.get("model"))
     if args.write_run:
         extra = Path(args.write_run)
-        write_metrics_file(extra, int(report["unique_tickets"]), list(report["scores"]))
+        write_metrics_file(extra, int(report["unique_tickets"]), list(report["scores"]), model=report.get("model"))
         print("wrote_run", extra.as_posix(), flush=True)
 
     # Default compares to the frozen baseline. --compare-to last_run.md is

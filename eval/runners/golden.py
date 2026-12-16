@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from config import ROOT, get_chat_model, get_embeddings
+from config import ROOT, chat_model_id, get_chat_model, get_embeddings
 from dataflow.graphs.rag_graph import REFUSE_TEMPLATE, build_rag_graph
 from dataflow.rag.chunk import chunk_by_heading, chunk_recursive
 from dataflow.rag.load import load_knowledge_base
@@ -395,6 +395,7 @@ def render_baseline(
     *,
     commit: str | None = None,
     when: str | None = None,
+    model: str | None = None,
 ) -> str:
     summary = summarize_golden(scores)
     when = when or datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -434,6 +435,9 @@ def render_baseline(
             f"route={scored.get('route')}"
             f"{mark}"
         )
+    # The model the run used: a baseline is only comparable with a run on the same model.
+    lines.append("")
+    lines.append(f"model: {model or chat_model_id()}")
     return "\n".join(lines) + "\n"
 
 
@@ -465,11 +469,20 @@ def write_metrics_file(
     *,
     commit: str | None = None,
     when: str | None = None,
+    model: str | None = None,
 ) -> str:
-    text = render_baseline(unique, scores, commit=commit, when=when)
+    text = render_baseline(unique, scores, commit=commit, when=when, model=model)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return text
+
+
+FIXTURE_MODEL = "fixture, no model"
+
+
+def model_name(chat: Any) -> str:
+    """The id of the chat model a run used, read off the model object, else the one config.py names."""
+    return str(getattr(chat, "model", None) or getattr(chat, "model_name", None) or chat_model_id())
 
 
 def fixture_judge(answer: str, passages: list, model=None) -> int:
@@ -548,6 +561,7 @@ def run_golden(
             "scores": scores,
             "unique_tickets": unique,
             "summary": summarize_golden(scores),
+            "model": FIXTURE_MODEL if fixture else model_name(chat),
         }
     finally:
         if swapped:
@@ -566,6 +580,7 @@ def write_baseline(
         dest,
         int(report["unique_tickets"]),
         list(report["scores"]),
+        model=report.get("model"),
     )
     return dest
 
