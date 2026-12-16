@@ -56,6 +56,12 @@ def ask(at: AppTest, text: str) -> AppTest:
     return at
 
 
+def ref_in(at: AppTest) -> str:
+    """The reference in the page's address. Older Streamlit's AppTest gives every value back as a list."""
+    value = at.query_params["ref"]
+    return value[0] if isinstance(value, list) else value
+
+
 def last_reply(at: AppTest):
     return at.chat_message[-1]
 
@@ -89,7 +95,7 @@ def test_all_tokens_flag_lets_the_graders_json_into_the_bubble(screen, monkeypat
 def test_refund_shows_the_review_line_never_the_reviewers_question(screen):
     at = ask(open_page(), REFUND)
     said = [m.value for m in last_reply(at).markdown]
-    ref = at.query_params["ref"]
+    ref = ref_in(at)
     assert said[-1] == desk_core.WAITING_LINE.format(ref=ref)
     assert not any("Approve this refund" in line for line in said)
     assert [b.label for b in at.button] == ["Check for an answer"]
@@ -98,7 +104,7 @@ def test_refund_shows_the_review_line_never_the_reviewers_question(screen):
 
 def test_the_park_lives_in_the_checkpointer_file(screen):
     at = ask(open_page(), REFUND)
-    ref = at.query_params["ref"]
+    ref = ref_in(at)
     store = desk_core.make_checkpointer()
     desk = desk_core.refund_desk(store, model=ScreenModel())
     status = desk_core.ticket_status(desk, ref)
@@ -107,7 +113,7 @@ def test_the_park_lives_in_the_checkpointer_file(screen):
 
 
 def test_a_reload_finds_the_reference_still_waiting(screen):
-    ref = ask(open_page(), REFUND).query_params["ref"]
+    ref = ref_in(ask(open_page(), REFUND))
     again = open_page(ref=ref)  # a new session: what a reload is
     assert [c.value for c in again.caption if c.value.startswith("Waiting")] == ["Waiting on a reviewer: " + ref]
     assert not again.warning
@@ -115,7 +121,7 @@ def test_a_reload_finds_the_reference_still_waiting(screen):
 
 def test_session_saver_flag_loses_the_park_on_a_reload(screen, monkeypatch):
     monkeypatch.setenv("DATAFLOW_UI_SESSION_SAVER", "1")
-    ref = ask(open_page(), REFUND).query_params["ref"]
+    ref = ref_in(ask(open_page(), REFUND))
     again = open_page(ref=ref)
     assert [w.value for w in again.warning] == [f"No record of {ref} in this page's store."]
     assert [c.value for c in again.sidebar.caption] == ["Store: this browser session's memory"]
