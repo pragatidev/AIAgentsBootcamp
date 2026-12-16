@@ -90,6 +90,15 @@ def main(argv: list[str] | None = None) -> int:
     print("compare_to", compare_path.as_posix(), flush=True)
     print("fixture", bool(args.fixture), flush=True)
     print("chunker", args.chunker, args.chunk_size, flush=True)
+    if args.fixture:
+        print(
+            "fixture_note the golden half scores each reference against itself: it tests "
+            "the scorer, the comparison with the baseline and the exit code, not the "
+            "quality of the desk, so --chunker and --chunk-size change nothing here. "
+            "The quality gate is this script without --fixture, on your machine, "
+            "against the real model.",
+            flush=True,
+        )
 
     report = run_golden(
         fixture=bool(args.fixture),

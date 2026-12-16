@@ -3,8 +3,14 @@ name: eval
 on:
   pull_request:
 
+# This job runs eval_ci.py with --fixture: the golden half checks the scorer,
+# the comparison with the baseline and the exit code, never the quality of
+# the desk; the red-team half runs the real controls with a stand-in model.
+# The quality gate is `python scripts/eval_ci.py` with no flag, run on your
+# machine against the real model before you merge.
 jobs:
-  eval:
+  plumbing-and-red-team:
+    name: golden plumbing (fixture) and red-team controls
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,5 +19,5 @@ jobs:
           python-version: "3.11"
       - name: Install
         run: pip install -r requirements.txt
-      - name: Eval gate
+      - name: Golden plumbing (scorer, comparison, exit code) and red-team controls
         run: python scripts/eval_ci.py --fixture

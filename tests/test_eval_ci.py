@@ -65,3 +65,24 @@ def test_judge_parses_a_fixture_verdict():
         model=model,
     )
     assert label == "grounded"
+
+
+def test_the_fixture_run_of_the_worse_chunker_says_what_it_tests(capsys):
+    mod = _load_eval_ci()
+    code = mod.main(["--fixture", "--chunker", "recursive", "--chunk-size", "300"])
+    out = capsys.readouterr().out
+    # The fixture echoes the references, so the worse chunker passes here.
+    assert code == 0
+    assert "context_recall now 1.000" in out
+    # And the run says so: it tests the plumbing, never the quality.
+    assert "fixture_note" in out
+    assert "not the quality of the desk" in out
+    assert "change nothing here" in out
+
+
+def test_the_workflow_job_is_named_for_what_it_checks():
+    text = (ROOT / ".github" / "workflows" / "eval.yml").read_text(encoding="utf-8")
+    assert "python scripts/eval_ci.py --fixture" in text
+    assert "name: Eval gate" not in text
+    assert "plumbing" in text and "red-team" in text
+    assert "The quality gate is `python scripts/eval_ci.py` with no flag" in text
