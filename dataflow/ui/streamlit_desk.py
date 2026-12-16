@@ -1,14 +1,23 @@
-"""Streamlit chat page for the DataFlow desk.
+"""The customer's page: ask the DataFlow desk in a browser and watch it work.
 
-Sibling of dataflow/serve/app.py (the thin FastAPI page). Gradio is named
-in the lectures and is not used here.
+Run it from the repo root:   streamlit run dataflow/ui/streamlit_desk.py
+
+A question goes to the agentic RAG desk: one progress line per step as it
+finishes, the answer as the model writes it, then its sources. A refund goes to
+the refund desk on its own thread id. When the desk parks it, the customer is
+told a person is reviewing it and given the reference, never the reviewer's
+question. The reference stays in the page's address, so a reload asks the
+checkpointer again.
+
+Break flags, one failure each (set one, run the page, then unset it):
+  DATAFLOW_UI_ALL_TOKENS=1     every node's tokens reach the bubble, not only the writer's
+  DATAFLOW_UI_SESSION_SAVER=1  refunds park in this browser session's memory, not the checkpointer
 """
 
 from __future__ import annotations
 
 import os
 import sys
-import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,194 +27,107 @@ if str(ROOT) not in sys.path:
 import streamlit as st
 from langgraph.checkpoint.memory import InMemorySaver
 
-from config import get_chat_model
-from dataflow.graphs.v4_hitl import build_v4_hitl
 from dataflow.ui.desk_core import (
-    approve,
-    edit,
-    events_as_json,
-    reject,
-    run_blocking,
-    stream_tokens,
+    WAITING_LINE,
+    looks_like_refund,
+    new_ticket_id,
+    open_desks,
+    refund_desk,
+    store_name,
+    stream_answer,
+    stream_refund,
+    ticket_status,
 )
 
-SAMPLE_TOOL = {
-    "name": "issue_refund",
-    "args": {"order_id": "DF-1001", "amount": 49.0, "reason": "unused lamp"},
-}
-SAMPLE_PARK = {
-    "action": "refund",
-    "order_id": "DF-1001",
-    "amount": 49.0,
-    "policy": "Customers may return unused items within 30 days of delivery.",
-    "question": "Approve this refund of 49.0 on order DF-1001?",
-}
+
+@st.cache_resource
+def shared_desks():
+    """One store and two desks for every browser that opens the page."""
+    return open_desks()
 
 
-def _demo() -> str:
-    return os.environ.get("DATAFLOW_UI_DEMO", "").strip().lower()
+def refund_desk_for(shared_refund_desk):
+    if os.environ.get("DATAFLOW_UI_SESSION_SAVER", "").strip() == "1":  # BREAK
+        st.sidebar.caption("Store: this browser session's memory")
+        if "session_desk" not in st.session_state:
+            st.session_state.session_desk = refund_desk(InMemorySaver())
+        return st.session_state.session_desk
+    st.sidebar.caption("Store: " + store_name())
+    return shared_refund_desk
 
 
-def _graph_and_thread():
-    if "saver" not in st.session_state:
-        st.session_state.saver = InMemorySaver()
-        st.session_state.thread_id = "desk-" + uuid.uuid4().hex[:8]
-        st.session_state.graph = build_v4_hitl(
-            checkpointer=st.session_state.saver,
-            model=get_chat_model(),
-        )
-        st.session_state.events = []
-        st.session_state.park = None
-        st.session_state.result = None
-    return st.session_state.graph, st.session_state.thread_id
-
-
-def render_tool_card(payload: dict) -> None:
-    name = str(payload.get("name") or "tool")
-    args = payload.get("args") or {}
-    st.markdown("**Tool: " + name + "**")
-    st.write(args)
-
-
-def render_park_card(payload: dict) -> None:
-    st.markdown("**Waiting: refund**")
-    st.write("The run is parked. A person has to answer before any write.")
-    for key in ("action", "order_id", "amount", "policy", "question", "ticket"):
-        if key in payload:
-            st.write(key, payload.get(key))
-
-
-def render_events(events: list, raw: bool) -> None:
-    if raw:
-        st.code(events_as_json(events), language="json")
-        st.caption("raw JSON. A park in this dump looks like a crash.")
-        return
-    text = ""
-    nodes: list[str] = []
-    park = None
-    for kind, payload in events:
-        if kind == "token":
-            text += str(payload)
-        elif kind == "node":
-            nodes.append(str(payload))
-        elif kind == "tool_call":
-            render_tool_card(payload if isinstance(payload, dict) else {"name": str(payload)})
-        elif kind == "interrupt":
-            park = payload if isinstance(payload, dict) else {"value": payload}
-            render_park_card(park)
-    if text:
-        st.chat_message("assistant").write(text)
-    if nodes:
-        st.caption("nodes: " + " | ".join(nodes))
-    if park is not None:
-        st.session_state.park = park
-
-
-def render_approval_buttons(graph, thread_id: str) -> None:
-    if st.session_state.get("park") is None:
-        return
-    st.subheader("Approval")
-    left, mid, right = st.columns(3)
-    with left:
-        if st.button("Approve"):
-            st.session_state.result = approve(graph, thread_id)
-            st.session_state.park = None
-    with mid:
-        reason = st.text_input("reject reason", value="not unused")
-        if st.button("Reject"):
-            st.session_state.result = reject(graph, thread_id, reason)
-            st.session_state.park = None
-    with right:
-        amount = st.number_input("edit amount", value=20.0)
-        edit_reason = st.text_input("edit reason", value="partial refund")
-        if st.button("Edit"):
-            st.session_state.result = edit(
-                graph,
-                thread_id,
-                {"amount": float(amount), "reason": edit_reason},
-            )
-            st.session_state.park = None
-    if st.session_state.get("result"):
-        st.write(st.session_state.result)
-
-
-def main() -> None:
-    st.set_page_config(page_title="DataFlow desk", layout="centered")
-    st.title("DataFlow desk")
-    demo = _demo()
-    graph, thread_id = _graph_and_thread()
-    st.sidebar.write("thread id")
-    st.sidebar.code(thread_id)
-    blocking = st.sidebar.checkbox("blocking", value=False)
-    raw = st.sidebar.checkbox("raw", value=False)
-
-    if demo == "cards":
-        st.info("demo: tool card and park card")
-        render_tool_card(SAMPLE_TOOL)
-        render_park_card(SAMPLE_PARK)
-        return
-
-    if demo == "approval":
-        st.info("demo: park card with Approve, Reject, Edit")
-        render_tool_card(SAMPLE_TOOL)
-        render_park_card(SAMPLE_PARK)
-        st.session_state.park = SAMPLE_PARK
-        st.subheader("Approval")
-        c1, c2, c3 = st.columns(3)
-        c1.button("Approve")
-        c2.text_input("reject reason", value="not unused")
-        c2.button("Reject")
-        c3.number_input("edit amount", value=20.0)
-        c3.text_input("edit reason", value="partial refund")
-        c3.button("Edit")
-        return
-
-    ticket = st.text_input("ticket", placeholder="Where is order DF-1002?")
-    send = st.button("Send")
-    if send and ticket:
-        st.session_state.park = None
-        st.session_state.result = None
-        events: list = []
-        bubble = st.empty()
-        nodes_box = st.empty()
-        cards = st.container()
-        text = ""
-        nodes: list[str] = []
-        source = run_blocking if blocking else stream_tokens
-        if blocking:
-            with st.spinner("invoke is blocking. The page stays blank until the end."):
-                events = list(source(graph, ticket, thread_id))
-            render_events(events, raw=raw)
+def answer(rag, question: str) -> str:
+    status = st.status("The desk is working", expanded=True)
+    bubble = st.empty()
+    text, final, sources = "", "", []
+    for event in stream_answer(rag, question):
+        if event[0] == "step":
+            status.write(f"{event[1]} done at {event[2]} s")
+        elif event[0] == "token":
+            text += event[1]
+            bubble.markdown(text)
         else:
-            for kind, payload in source(graph, ticket, thread_id):
-                events.append((kind, payload))
-                if raw:
-                    continue
-                if kind == "token":
-                    text += str(payload)
-                    bubble.markdown(text)
-                elif kind == "node":
-                    nodes.append(str(payload))
-                    nodes_box.caption("nodes: " + " | ".join(nodes))
-                elif kind == "tool_call":
-                    with cards:
-                        render_tool_card(
-                            payload if isinstance(payload, dict) else {"name": str(payload)}
-                        )
-                elif kind == "interrupt":
-                    park = payload if isinstance(payload, dict) else {"value": payload}
-                    st.session_state.park = park
-                    with cards:
-                        render_park_card(park)
-            if raw:
-                render_events(events, raw=True)
-        st.session_state.events = events
-
-    if st.session_state.get("events") and not send:
-        render_events(st.session_state.events, raw=raw)
-
-    render_approval_buttons(graph, thread_id)
+            _, final, sources = event
+    status.update(label="Done", state="complete", expanded=False)
+    shown = text or final  # a lookup or a refusal is written by code and arrives whole
+    bubble.markdown(shown)
+    for source in sources:
+        st.caption("Source: " + source)
+    return shown
 
 
-if __name__ == "__main__":
-    main()
+def refund(desk, ticket: str) -> str:
+    thread_id = new_ticket_id()
+    with st.status("The desk is working", expanded=True) as status:
+        for _, node, seconds in stream_refund(desk, ticket, thread_id):
+            status.write(f"{node} done at {seconds} s")
+        status.update(label="Done", state="complete", expanded=False)
+    now = ticket_status(desk, thread_id)
+    if now["state"] == "waiting":
+        st.query_params["ref"] = st.query_params.get_all("ref") + [thread_id]
+        line = WAITING_LINE.format(ref=thread_id)
+    else:
+        line = now.get("reply") or ""
+    st.markdown(line)
+    return line
+
+
+def check_waiting(desk) -> None:
+    """Ask the checkpointer about every reference in the page's address."""
+    refs = st.query_params.get_all("ref")
+    still = []
+    for ref in refs:
+        now = ticket_status(desk, ref)
+        if now["state"] == "waiting":
+            still.append(ref)
+        elif now["state"] == "done":
+            st.session_state.history.append(("assistant", now["reply"]))
+            st.chat_message("assistant").markdown(now["reply"])
+        else:
+            st.warning(f"No record of {ref} in this page's store.")
+    if still != refs:
+        st.query_params["ref"] = still
+    if still:
+        st.caption("Waiting on a reviewer: " + ", ".join(still))
+        st.button("Check for an answer")
+
+
+def customer_page() -> None:
+    st.title("Ask the DataFlow desk")
+    _, rag, shared_refund_desk = shared_desks()
+    desk = refund_desk_for(shared_refund_desk)
+    st.session_state.setdefault("history", [])
+    for role, text in st.session_state.history:
+        st.chat_message(role).markdown(text)
+    question = st.chat_input("Ask the desk")
+    if question:
+        st.session_state.history.append(("user", question))
+        st.chat_message("user").markdown(question)
+        with st.chat_message("assistant"):
+            reply = refund(desk, question) if looks_like_refund(question) else answer(rag, question)
+        st.session_state.history.append(("assistant", reply))
+    check_waiting(desk)
+
+
+st.set_page_config(page_title="DataFlow desk")
+customer_page()

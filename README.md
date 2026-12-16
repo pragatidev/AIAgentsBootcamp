@@ -64,3 +64,7 @@ conftest.py         keeps pytest out of the lab scripts
 The DataFlow knowledge desk, how to run it, its tests, design decisions and known limits: `dataflow/README.md`.
 
 First lab: `labs/00_03_setup_check.py`. Twins: `python scripts/make_twins.py`. License MIT.
+
+## Open the desk in your browser
+
+From the repo root, with Ollama running: `streamlit run dataflow/ui/streamlit_desk.py`, then open the address it prints. Ask a question and watch each step finish and the answer arrive with its sources. Ask for a refund and the page gives you a reference while a person reviews it. Parked refunds live in `dataflow/data/screen_checkpoints.sqlite`; the page reads `DATAFLOW_CHECKPOINTER`, `DATAFLOW_SQLITE_PATH` and `DATAFLOW_PG_URL` the way the service door does, so the same settings share one store.

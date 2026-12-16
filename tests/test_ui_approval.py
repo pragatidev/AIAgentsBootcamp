@@ -9,7 +9,7 @@ from dataflow.ui.desk_core import (
     edit,
     inbox_rows,
     reject,
-    stream_tokens,
+    stream_refund,
 )
 from tests.fixtures.fake_model import FakeChatModel
 
@@ -25,7 +25,7 @@ def _patch_refunds(tmp_path, monkeypatch):
 
 
 def _park(graph, ticket, thread_id):
-    list(stream_tokens(graph, ticket, thread_id))
+    list(stream_refund(graph, ticket, thread_id))
     snap = graph.get_state({"configurable": {"thread_id": thread_id}})
     assert snap.interrupts
 

@@ -154,3 +154,9 @@ career/pm/runs/
 
 # Lab 10.3.4 screenshots. Written at run time, not committed.
 eval/ui/screens/runs/
+
+# The screen's store and the screen labs' screenshots. Written at run time, not committed.
+dataflow/data/screen_checkpoints.sqlite
+dataflow/data/screen_checkpoints.sqlite-wal
+dataflow/data/screen_checkpoints.sqlite-shm
+dataflow/ui/screens/runs/

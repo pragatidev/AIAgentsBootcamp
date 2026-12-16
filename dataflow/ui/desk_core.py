@@ -1,334 +1,175 @@
-"""Importable UI logic for the DataFlow Streamlit desk.
+"""What the DataFlow screen's pages call: the store, the two desks, and the run loops.
 
-The page only renders. Labs and tests call these functions. stream_tokens
-yields (kind, payload) tuples: token, node, tool_call, interrupt.
+The pages only draw. Everything here is plain Python a test can call with no browser.
+
+The store is a LangGraph checkpointer, chosen the way the service door
+(dataflow/serve/app.py) chooses one:
+  DATAFLOW_CHECKPOINTER  sqlite (the screen's default), postgres, or memory
+  DATAFLOW_SQLITE_PATH   the SQLite file; the screen's default is dataflow/data/screen_checkpoints.sqlite
+  DATAFLOW_PG_URL        the Postgres URL when DATAFLOW_CHECKPOINTER=postgres
+Give the screen and the door the same settings and they share one store.
 """
 
 from __future__ import annotations
 
-import json
+import os
+import sqlite3
+import time
+import uuid
+from pathlib import Path
 from typing import Any, Iterator
 
+from langchain_core.messages import AIMessageChunk
 from langgraph.types import Command
 
+from config import get_chat_model
 from dataflow.ambient.inbox import list_parked
+from dataflow.graphs.rag_graph import build_rag_graph
+from dataflow.graphs.v4_hitl import build_v4_hitl
 
-__all__ = [
-    "approve",
-    "edit",
-    "events_as_json",
-    "inbox_rows",
-    "reject",
-    "reject_planted",
-    "resolve_first",
-    "run_blocking",
-    "stream_tokens",
-    "thread_config",
-]
+ROOT = Path(__file__).resolve().parents[2]
+SCREEN_SQLITE = ROOT / "dataflow" / "data" / "screen_checkpoints.sqlite"
+
+# Only these nodes write words for the customer. Every other node's tokens
+# (the route's JSON, the grader's JSON) are for the graph, never the bubble.
+WRITER_NODES = frozenset({"generate", "answer"})
+
+WAITING_LINE = "A person is reviewing this refund. Your reference is {ref}."
 
 
-# Nodes whose model output is routing, not chat. Their tokens never reach the bubble.
-ROUTING_NODES = {"classify"}
+def _flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _kind() -> str:
+    return os.environ.get("DATAFLOW_CHECKPOINTER", "").strip().lower() or "sqlite"
+
+
+def _sqlite_path() -> Path:
+    raw = os.environ.get("DATAFLOW_SQLITE_PATH", "").strip()
+    return Path(raw) if raw else SCREEN_SQLITE
+
+
+def store_name() -> str:
+    """One line a page can show: which store this screen reads and writes."""
+    kind = _kind()
+    if kind == "sqlite":
+        path = _sqlite_path().resolve()
+        return "sqlite " + (path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.as_posix())
+    return kind
+
+
+def make_checkpointer() -> Any:
+    """The store both pages share. SQLite unless DATAFLOW_CHECKPOINTER says otherwise."""
+    kind = _kind()
+    if kind == "postgres":
+        from langgraph.checkpoint.postgres import PostgresSaver
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+
+        url = os.environ.get("DATAFLOW_PG_URL", "").strip() or os.environ.get("POSTGRES_URL", "").strip()
+        if not url:
+            raise RuntimeError("DATAFLOW_PG_URL is empty")
+        pool = ConnectionPool(
+            conninfo=url,
+            min_size=1,
+            max_size=4,
+            kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        )
+        pool.open(wait=True, timeout=5)
+        saver = PostgresSaver(pool)
+        saver.setup()
+        return saver
+    if kind == "memory":
+        from langgraph.checkpoint.memory import InMemorySaver
+
+        return InMemorySaver()
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    path = _sqlite_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    saver = SqliteSaver(sqlite3.connect(str(path), check_same_thread=False))
+    saver.setup()
+    return saver
+
+
+def refund_desk(checkpointer: Any, model: Any = None) -> Any:
+    """The refund desk on this checkpointer: it parks every refund for a person."""
+    return build_v4_hitl(checkpointer=checkpointer, model=model or get_chat_model())
+
+
+def open_desks(checkpointer: Any = None, model: Any = None) -> tuple[Any, Any, Any]:
+    """The store, the agentic RAG desk for questions, and the refund desk on the store."""
+    model = model or get_chat_model()
+    saver = checkpointer if checkpointer is not None else make_checkpointer()
+    rag = build_rag_graph(model=model, scope="all")
+    return saver, rag, refund_desk(saver, model=model)
+
+
+def looks_like_refund(text: str) -> bool:
+    """The same split the service door makes: refund tickets go to the refund desk."""
+    return "refund" in (text or "").lower()
+
+
+def new_ticket_id() -> str:
+    return "ticket-" + uuid.uuid4().hex[:8]
 
 
 def thread_config(thread_id: str) -> dict[str, Any]:
     return {"configurable": {"thread_id": str(thread_id)}}
 
 
-def _ticket_payload(ticket: Any) -> dict[str, Any]:
-    if isinstance(ticket, dict) and "ticket" in ticket:
-        return dict(ticket)
-    return {"ticket": str(ticket)}
+def stream_answer(rag: Any, question: str) -> Iterator[tuple]:
+    """Run one question on the agentic RAG desk and yield what a page draws.
 
-
-def _message_text(message: Any) -> str:
-    content = getattr(message, "content", message)
-    if isinstance(content, list):
-        parts: list[str] = []
-        for block in content:
-            if isinstance(block, dict):
-                parts.append(str(block.get("text") or block.get("content") or ""))
-            else:
-                parts.append(str(block))
-        return "".join(p for p in parts if p)
-    if content is None:
-        return ""
-    return str(content)
-
-
-def _token_pieces(text: str) -> list[str]:
-    body = str(text or "")
-    if not body:
-        return []
-    words = body.split(" ")
-    out: list[str] = []
-    for i, word in enumerate(words):
-        if i < len(words) - 1:
-            out.append(word + " ")
-        else:
-            out.append(word)
-    return out
-
-
-def _jsonable(value: Any) -> Any:
-    if value is None or isinstance(value, (str, int, float, bool)):
-        return value
-    if isinstance(value, dict):
-        return {str(k): _jsonable(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_jsonable(v) for v in value]
-    if hasattr(value, "model_dump"):
-        try:
-            return _jsonable(value.model_dump())
-        except Exception:
-            return str(value)
-    content = getattr(value, "content", None)
-    if content is not None and not isinstance(value, (bytes, bytearray)):
-        return _message_text(value)
-    return str(value)
-
-
-def events_as_json(events: list[tuple[str, Any]]) -> str:
-    rows = [{"kind": kind, "payload": _jsonable(payload)} for kind, payload in events]
-    return json.dumps(rows, indent=2)
-
-
-def _part_type(part: Any) -> str | None:
-    if isinstance(part, dict) and "type" in part:
-        return str(part["type"])
-    kind = getattr(part, "type", None)
-    if kind:
-        return str(kind)
-    return None
-
-
-def _part_data(part: Any) -> Any:
-    if isinstance(part, dict) and "data" in part:
-        return part["data"]
-    data = getattr(part, "data", None)
-    if data is not None:
-        return data
-    return part
-
-
-def _tool_calls_from_message(message: Any) -> list[dict[str, Any]]:
-    raw = getattr(message, "tool_calls", None) or []
-    cards: list[dict[str, Any]] = []
-    for item in raw:
-        if isinstance(item, dict):
-            name = str(item.get("name") or item.get("tool") or "")
-            args = item.get("args") if isinstance(item.get("args"), dict) else {}
-        else:
-            name = str(getattr(item, "name", "") or "")
-            args = getattr(item, "args", None)
-            args = args if isinstance(args, dict) else {}
-        if name:
-            cards.append({"name": name, "args": args})
-    additional = getattr(message, "additional_kwargs", None) or {}
-    if isinstance(additional, dict):
-        fn_call = additional.get("function_call") or additional.get("tool_calls")
-        if isinstance(fn_call, dict) and fn_call.get("name"):
-            cards.append(
-                {
-                    "name": str(fn_call.get("name")),
-                    "args": fn_call.get("arguments") or {},
-                }
-            )
-    return cards
-
-
-def _tool_card_from_update(node: str, update: Any, ticket: str) -> dict[str, Any] | None:
-    if not isinstance(update, dict):
-        return None
-    if "order" in update and isinstance(update.get("order"), dict):
-        order = update["order"]
-        return {
-            "name": "lookup_order",
-            "args": {"order_id": order.get("order_id")},
-        }
-    if "policy" in update and isinstance(update.get("policy"), dict):
-        return {
-            "name": "search_policy",
-            "args": {"question": ticket},
-        }
-    if node == "refund" and update.get("refund") is not None:
-        refund = update.get("refund") or {}
-        if isinstance(refund, dict):
-            return {
-                "name": "issue_refund",
-                "args": {
-                    "order_id": refund.get("order_id"),
-                    "amount": refund.get("amount"),
-                    "reason": refund.get("reason"),
-                },
-            }
-    return None
-
-
-def _tool_card_from_interrupt(payload: Any) -> dict[str, Any] | None:
-    if not isinstance(payload, dict):
-        return None
-    action = str(payload.get("action") or "").strip()
-    if not action:
-        return None
-    name = "issue_refund" if action == "refund" else action
-    args = {}
-    for key in ("order_id", "amount", "reason", "ticket"):
-        if key in payload:
-            args[key] = payload.get(key)
-    return {"name": name, "args": args}
-
-
-def _interrupt_values(graph: Any, cfg: dict[str, Any]) -> list[Any]:
-    try:
-        snap = graph.get_state(cfg)
-    except Exception:
-        return []
-    items = getattr(snap, "interrupts", None) or ()
-    out: list[Any] = []
-    for item in items:
-        out.append(item.value if hasattr(item, "value") else item)
-    return out
-
-
-def stream_tokens(
-    graph: Any,
-    ticket: Any,
-    thread_id: str,
-) -> Iterator[tuple[str, Any]]:
-    """Yield UI events as the v4 HITL desk runs.
-
-    messages mode feeds token. updates mode feeds node. A tool_call card
-    is projected from tool messages, node outputs, or the park payload.
-    The park comes from the state's interrupts after the stream ends, or
-    from stream_events v3 when that projection is already populated.
+    ("step", node, seconds) as each node finishes (the updates lane),
+    ("token", text) as a writer node writes (the messages lane),
+    then ("final", answer, sources) once, from the finished state.
     """
-    cfg = thread_config(thread_id)
-    payload = _ticket_payload(ticket)
-    ticket_text = str(payload.get("ticket") or "")
-    saw_token = False
-    saw_tool = False
-
-    stream = graph.stream(
-        payload,
-        cfg,
-        stream_mode=["messages", "updates"],
-        version="v2",
-    )
-    for part in stream:
-        kind = _part_type(part)
-        data = _part_data(part)
-        if kind == "messages":
-            message = data
-            meta: dict[str, Any] = {}
-            if isinstance(data, tuple) and len(data) == 2:
-                message, meta = data
-            node_name = str(meta.get("langgraph_node") or "") if isinstance(meta, dict) else ""
-            if node_name in ROUTING_NODES:
-                # classify is a structured routing call. Its JSON tokens are
-                # for the graph, not the chat bubble.
-                continue
-            text = _message_text(message)
-            if text:
-                saw_token = True
-                yield ("token", text)
-            for card in _tool_calls_from_message(message):
-                saw_tool = True
-                yield ("tool_call", card)
-            continue
-        if kind == "updates" or (kind is None and isinstance(data, dict)):
-            if not isinstance(data, dict):
-                continue
-            for node, update in data.items():
-                name = str(node)
-                if name.startswith("__"):
-                    continue
-                yield ("node", name)
+    all_tokens = _flag("DATAFLOW_UI_ALL_TOKENS")  # BREAK: every node's tokens reach the bubble
+    t0 = time.perf_counter()
+    final: dict[str, Any] = {}
+    for part in rag.stream({"question": question}, stream_mode=["updates", "messages"], version="v2"):
+        if part["type"] == "updates":
+            for node, update in part["data"].items():
+                yield ("step", node, round(time.perf_counter() - t0, 1))
                 if isinstance(update, dict):
-                    reply = update.get("reply")
-                    if reply:
-                        for piece in _token_pieces(str(reply)):
-                            saw_token = True
-                            yield ("token", piece)
-                    card = _tool_card_from_update(name, update, ticket_text)
-                    if card is not None:
-                        saw_tool = True
-                        yield ("tool_call", card)
-
-    # Park: labs/06_06_03 read this off stream_events v3 as run.interrupts.
-    # After a messages+updates stream the same projection is on the state.
-    interrupts = _interrupt_values(graph, cfg)
-
-    for value in interrupts:
-        if not saw_tool:
-            card = _tool_card_from_interrupt(value)
-            if card is not None:
-                saw_tool = True
-                yield ("tool_call", card)
-        yield ("interrupt", value)
-        if not saw_token and isinstance(value, dict):
-            question = value.get("question")
-            if question:
-                saw_token = True
-                yield ("token", str(question))
+                    final.update(update)
+        elif part["type"] == "messages":
+            chunk, meta = part["data"]
+            text = chunk.content if isinstance(chunk, AIMessageChunk) and isinstance(chunk.content, str) else ""
+            if text and (all_tokens or meta.get("langgraph_node") in WRITER_NODES):
+                yield ("token", text)
+    answer = str(final.get("answer") or final.get("reply") or "")
+    rows = [row for row in final.get("sources") or [] if isinstance(row, dict) and row.get("source")]
+    yield ("final", answer, list(dict.fromkeys(str(row["source"]) for row in rows)))
 
 
-def run_blocking(
-    graph: Any,
-    ticket: Any,
-    thread_id: str = "blocking",
-) -> Iterator[tuple[str, Any]]:
-    """PLANTED: invoke waits until the graph finishes, then yields everything.
+def stream_refund(desk: Any, ticket: str, thread_id: str) -> Iterator[tuple]:
+    """Run one refund ticket on its own thread and yield ("step", node, seconds) as each node finishes."""
+    t0 = time.perf_counter()
+    for part in desk.stream({"ticket": ticket}, thread_config(thread_id), stream_mode="updates", version="v2"):
+        for node in part["data"]:
+            if not str(node).startswith("__"):
+                yield ("step", node, round(time.perf_counter() - t0, 1))
 
-    Nothing is yielded while invoke is running. That is the blank page.
+
+def ticket_status(desk: Any, thread_id: str) -> dict[str, Any]:
+    """Where a ticket stands, read from the checkpointer, never from the page.
+
+    {"state": "waiting", "payload": ...} while it is parked for a person,
+    {"state": "done", "reply": ...} once it has finished,
+    {"state": "unknown"} when this store has no such thread.
     """
-    cfg = thread_config(thread_id)
-    payload = _ticket_payload(ticket)
-    result = graph.invoke(payload, cfg)
-    values = result if isinstance(result, dict) else {}
-    try:
-        snap = graph.get_state(cfg)
-        merged = dict(snap.values or {})
-        for key, val in values.items():
-            if not str(key).startswith("__"):
-                merged[key] = val
-        interrupts = [
-            item.value if hasattr(item, "value") else item
-            for item in (getattr(snap, "interrupts", None) or ())
-        ]
-    except Exception:
-        merged = values
-        interrupts = []
+    snap = desk.get_state(thread_config(thread_id))
+    if snap.interrupts:
+        return {"state": "waiting", "payload": snap.interrupts[0].value}
+    if not snap.values:
+        return {"state": "unknown"}
+    return {"state": "done", "reply": str(snap.values.get("reply") or "")}
 
-    if merged.get("route"):
-        yield ("node", "classify")
-    if merged.get("order") is not None:
-        yield ("node", "lookup")
-        order = merged.get("order") or {}
-        if isinstance(order, dict):
-            yield (
-                "tool_call",
-                {"name": "lookup_order", "args": {"order_id": order.get("order_id")}},
-            )
-    if merged.get("policy") is not None:
-        yield ("node", "policy")
-        yield (
-            "tool_call",
-            {
-                "name": "search_policy",
-                "args": {"question": str(merged.get("ticket") or "")},
-            },
-        )
-    if merged.get("refund") is not None or interrupts:
-        yield ("node", "refund")
-    reply = merged.get("reply")
-    if reply:
-        yield ("token", str(reply))
-    for value in interrupts:
-        card = _tool_card_from_interrupt(value)
-        if card is not None:
-            yield ("tool_call", card)
-        yield ("interrupt", value)
+
+# The September reviewer helpers. The reviewer's page replaces them.
 
 
 def _resume(graph: Any, thread_id: str, decision: Any) -> dict[str, Any]:
@@ -370,20 +211,6 @@ def reject(
         graph,
         thread_id,
         {"action": "reject", "reason": reason, "actor": actor},
-    )
-
-
-def reject_planted(
-    graph: Any,
-    thread_id: str,
-    reason: str = "",
-    actor: str = "reviewer",
-) -> dict[str, Any]:
-    """PLANTED: a reject that resumes with yes, so the write still happens."""
-    return _resume(
-        graph,
-        thread_id,
-        {"action": "approve", "actor": actor, "reason": reason},
     )
 
 
@@ -437,25 +264,3 @@ def inbox_rows(checkpointer: Any, graph: Any) -> list[dict[str, Any]]:
             }
         )
     return out
-
-
-def resolve_first(
-    graph: Any,
-    checkpointer: Any,
-    answer: Any,
-    actor: str = "reviewer",
-) -> dict[str, Any]:
-    """PLANTED: always resumes the first row's thread id, not the named one."""
-    rows = inbox_rows(checkpointer, graph)
-    if not rows:
-        return {"thread_id": None, "reply": None, "refund": None}
-    first_id = str(rows[0].get("thread_id") or "")
-    text = str(answer).strip().lower() if not isinstance(answer, dict) else str(
-        answer.get("action") or ""
-    ).strip().lower()
-    if text in {"reject", "deny", "no"}:
-        reason = ""
-        if isinstance(answer, dict):
-            reason = str(answer.get("reason") or "")
-        return reject(graph, first_id, reason or "planted first-row reject", actor=actor)
-    return approve(graph, first_id, actor=actor)

@@ -1,63 +1,124 @@
-"""14.1 DataFlow Streamlit core. Pytest stays green with no live model."""
+"""The customer's page (dataflow/ui/streamlit_desk.py), driven by Streamlit's AppTest.
+
+No browser and no live model: the suite's scripted screen model streams its tokens, the
+retrieval is one known passage, and the store is a SQLite file in tmp_path.
+"""
 
 from __future__ import annotations
 
-import inspect
+from pathlib import Path
 
-from langgraph.checkpoint.memory import InMemorySaver
+import pytest
+import streamlit as st
+from streamlit.testing.v1 import AppTest
 
-from dataflow.graphs.v4_hitl import build_v4_hitl
+import dataflow.graphs.rag_graph as rag_graph
 from dataflow.tools import refund as refund_mod
-from dataflow.ui.desk_core import run_blocking, stream_tokens
-from tests.fixtures.fake_model import FakeChatModel
+from dataflow.ui import desk_core
+from tests.fixtures.screen_model import ANSWER, POLICY_PASSAGE, ScreenModel
 
-REFUND_TICKET = "Please refund order DF-1001, the lamp is unused"
-LOOKUP_TICKET = "Where is order DF-1002?"
-
-
-def _patch_refunds(tmp_path, monkeypatch):
-    path = tmp_path / "refunds.jsonl"
-    monkeypatch.setenv("DATAFLOW_REFUNDS_PATH", str(path))
-    monkeypatch.setattr(refund_mod, "REFUNDS_PATH", path)
-    return path
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = str(ROOT / "dataflow" / "ui" / "streamlit_desk.py")
+QUESTION = "What is your return window?"
+REFUND = "Please refund order DF-1001, the lamp is unused"
 
 
-def test_stream_tokens_refund_kinds(tmp_path, monkeypatch):
-    _patch_refunds(tmp_path, monkeypatch)
-    graph = build_v4_hitl(
-        checkpointer=InMemorySaver(),
-        model=FakeChatModel(route="refund"),
-    )
-    kinds = set()
-    payloads = []
-    for kind, payload in stream_tokens(graph, REFUND_TICKET, "ui-refund"):
-        kinds.add(kind)
-        payloads.append((kind, payload))
-    assert "token" in kinds
-    assert "node" in kinds
-    assert "tool_call" in kinds
-    assert "interrupt" in kinds
-    interrupt = next(p for k, p in payloads if k == "interrupt")
-    assert isinstance(interrupt, dict)
-    assert interrupt.get("action") == "refund"
-    assert interrupt.get("order_id") == "DF-1001"
-    tool = next(p for k, p in payloads if k == "tool_call")
-    assert tool.get("name")
-    assert "args" in tool
+@pytest.fixture
+def screen(tmp_path, monkeypatch):
+    """A fresh store, ledger and model for each test; the page's cached desks are dropped."""
+    monkeypatch.setenv("DATAFLOW_SQLITE_PATH", str(tmp_path / "screen.sqlite"))
+    monkeypatch.delenv("DATAFLOW_CHECKPOINTER", raising=False)
+    monkeypatch.delenv("DATAFLOW_UI_ALL_TOKENS", raising=False)
+    monkeypatch.delenv("DATAFLOW_UI_SESSION_SAVER", raising=False)
+    ledger = tmp_path / "refunds.jsonl"
+    monkeypatch.setenv("DATAFLOW_REFUNDS_PATH", str(ledger))
+    monkeypatch.setattr(refund_mod, "REFUNDS_PATH", ledger)
+    monkeypatch.setattr(desk_core, "get_chat_model", lambda: ScreenModel())
+    monkeypatch.setattr(rag_graph, "get_index", lambda *args, **kwargs: None)
+    monkeypatch.setattr(rag_graph, "search", lambda index, question, k=3, folder=None: [dict(POLICY_PASSAGE)])
+    st.cache_resource.clear()
+    yield tmp_path
+    st.cache_resource.clear()
 
 
-def test_run_blocking_returns_only_at_the_end(tmp_path, monkeypatch):
-    _patch_refunds(tmp_path, monkeypatch)
-    graph = build_v4_hitl(
-        checkpointer=InMemorySaver(),
-        model=FakeChatModel(route="lookup"),
-    )
-    gen = run_blocking(graph, LOOKUP_TICKET, "ui-block")
-    assert inspect.getgeneratorstate(gen) == inspect.GEN_CREATED
-    events = list(gen)
-    assert inspect.getgeneratorstate(gen) == inspect.GEN_CLOSED
-    assert events
-    # invoke finishes before the first yield, so a UI sees nothing
-    # until completion.
-    kinds = {kind for kind, _payload in events}
-    assert "node" in kinds or "token" in kinds
+def open_page(**query) -> AppTest:
+    at = AppTest.from_file(PAGE, default_timeout=60)
+    for key, value in query.items():
+        at.query_params[key] = value
+    at.run()
+    assert not at.exception
+    return at
+
+
+def ask(at: AppTest, text: str) -> AppTest:
+    at.chat_input[0].set_value(text).run()
+    assert not at.exception
+    return at
+
+
+def last_reply(at: AppTest):
+    return at.chat_message[-1]
+
+
+def test_status_lines_name_the_nodes_in_order(screen):
+    at = ask(open_page(), QUESTION)
+    lines = [m.value for m in at.status[0].markdown]
+    assert [line.split(" done at ")[0] for line in lines] == ["route", "retrieve", "grade", "generate", "cite"]
+
+
+def test_bubble_holds_only_the_writers_text(screen):
+    at = ask(open_page(), QUESTION)
+    bubble = last_reply(at).markdown[-1].value
+    assert bubble == ANSWER
+    assert '"label"' not in bubble and '"route"' not in bubble
+
+
+def test_sources_render_under_the_answer(screen):
+    at = ask(open_page(), QUESTION)
+    assert [c.value for c in last_reply(at).caption] == ["Source: dataflow/wiki/return_policy.md"]
+
+
+def test_all_tokens_flag_lets_the_graders_json_into_the_bubble(screen, monkeypatch):
+    monkeypatch.setenv("DATAFLOW_UI_ALL_TOKENS", "1")
+    at = ask(open_page(), QUESTION)
+    bubble = last_reply(at).markdown[-1].value
+    assert bubble.startswith('{"route": "retrieve"}{"label": "keep"')
+    assert bubble.endswith(ANSWER)
+
+
+def test_refund_shows_the_review_line_never_the_reviewers_question(screen):
+    at = ask(open_page(), REFUND)
+    said = [m.value for m in last_reply(at).markdown]
+    ref = at.query_params["ref"]
+    assert said[-1] == desk_core.WAITING_LINE.format(ref=ref)
+    assert not any("Approve this refund" in line for line in said)
+    assert [b.label for b in at.button] == ["Check for an answer"]
+    assert refund_mod.read_refunds() == []
+
+
+def test_the_park_lives_in_the_checkpointer_file(screen):
+    at = ask(open_page(), REFUND)
+    ref = at.query_params["ref"]
+    store = desk_core.make_checkpointer()
+    desk = desk_core.refund_desk(store, model=ScreenModel())
+    status = desk_core.ticket_status(desk, ref)
+    assert status["state"] == "waiting"
+    assert status["payload"]["order_id"] == "DF-1001"
+
+
+def test_a_reload_finds_the_reference_still_waiting(screen):
+    ref = ask(open_page(), REFUND).query_params["ref"]
+    again = open_page(ref=ref)  # a new session: what a reload is
+    assert [c.value for c in again.caption if c.value.startswith("Waiting")] == ["Waiting on a reviewer: " + ref]
+    assert not again.warning
+
+
+def test_session_saver_flag_loses_the_park_on_a_reload(screen, monkeypatch):
+    monkeypatch.setenv("DATAFLOW_UI_SESSION_SAVER", "1")
+    ref = ask(open_page(), REFUND).query_params["ref"]
+    again = open_page(ref=ref)
+    assert [w.value for w in again.warning] == [f"No record of {ref} in this page's store."]
+    assert [c.value for c in again.sidebar.caption] == ["Store: this browser session's memory"]
+    store = desk_core.make_checkpointer()
+    desk = desk_core.refund_desk(store, model=ScreenModel())
+    assert desk_core.ticket_status(desk, ref)["state"] == "unknown"
