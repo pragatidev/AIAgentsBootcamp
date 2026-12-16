@@ -90,15 +90,15 @@ def _roots_names(scope: str) -> list[str]:
 
 def build_scope_index(scope: str, embeddings: Any = None):
     """Build one scope's index from that scope's folders only, and record them in index_meta.json."""
-    index_dir = SCOPE_DIRS[scope]
+    from dataflow.rag.embed_batches import EmbedInBatches  # the embedder gets a few dozen chunks a request
     index = build_faiss_index(
         docs=load_knowledge_base(roots=SCOPE_ROOTS[scope]),
-        index_dir=index_dir,
-        embeddings=embeddings,
+        index_dir=SCOPE_DIRS[scope],
+        embeddings=EmbedInBatches(embeddings or config.get_embeddings()),
     )
-    meta = load_manifest(index_dir) or {}
+    meta = load_manifest(SCOPE_DIRS[scope]) or {}
     meta.update({"scope": scope, "roots": _roots_names(scope)})
-    save_manifest(index_dir, meta)
+    save_manifest(SCOPE_DIRS[scope], meta)
     return index
 
 

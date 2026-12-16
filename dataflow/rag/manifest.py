@@ -22,7 +22,8 @@ def file_hash(path: Path | str) -> str:
 
 
 def embedder_identity(embeddings: Any) -> dict[str, Any]:
-    """The embedder's class and model name, read off the object (no call)."""
+    """The embedder's class and model name, read off the object (no call). A wrapper names the embedder it wraps."""
+    embeddings = getattr(embeddings, "wrapped", embeddings)
     model = getattr(embeddings, "model", None) or getattr(embeddings, "model_name", None)
     return {"class": type(embeddings).__name__, "model": model}
 
