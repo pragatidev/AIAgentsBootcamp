@@ -1,0 +1,8 @@
+# The capstone services' image (Section 36): the serve image's base and pins, plus deepagents for the research
+# agent. docker compose --profile capstone builds it for the research and talentflow services; each sets its command.
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements-serve.txt requirements-capstone.txt constraints.txt /app/
+RUN pip install --no-cache-dir --timeout 120 --retries 10 -r /app/requirements-capstone.txt
+COPY . /app
+ENV PYTHONUNBUFFERED=1

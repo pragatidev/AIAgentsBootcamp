@@ -32,5 +32,33 @@ services:
     depends_on:
       - postgres
 
+  # The two capstone services (Section 36): one image, Dockerfile.capstone, two commands. They reach the host's
+  # Ollama the way the desk's service does. docker compose --profile capstone up -d --build research (or talentflow).
+  research:
+    profiles: ["capstone"]
+    image: dataflow-capstone:${CAPSTONE_TAG:-live}
+    build:
+      context: .
+      dockerfile: Dockerfile.capstone
+    command: ["uvicorn", "research_agent.serve:app", "--host", "0.0.0.0", "--port", "8101"]
+    ports:
+      - "8101:8101"
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3:8b}
+
+  talentflow:
+    profiles: ["capstone"]
+    image: dataflow-capstone:${CAPSTONE_TAG:-live}
+    build:
+      context: .
+      dockerfile: Dockerfile.capstone
+    command: ["uvicorn", "talentflow.serve:app", "--host", "0.0.0.0", "--port", "8102"]
+    ports:
+      - "8102:8102"
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3:8b}
+
 volumes:
   pgvector_data:

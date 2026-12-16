@@ -1,0 +1,4 @@
+# What the two capstone services import beyond the DataFlow service: deepagents, for the research agent.
+# Dockerfile.capstone installs this file. The version is constraints.txt's, the one the course's venv runs.
+-r requirements-serve.txt
+deepagents==0.7.13
