@@ -29,7 +29,7 @@ print("ticket_id", failing.get("ticket_id"))
 print("ticket", failing.get("ticket"))
 print("note", failing.get("note"))
 print("attempts_tried", failing.get("attempts_tried"))
-print("refund_count", failing.get("refund_count"))
+print("refund_count", failing.get("refund_count"), "new_rows_this_run", failing.get("new_rows_this_run"))
 refunds = failing.get("refunds") or []
 print("refund_rows", len(refunds))
 for row in refunds:
@@ -78,11 +78,12 @@ entry_one = [
     "## T-3005 double refund",
     "",
     "ticket: " + str(failing.get("ticket_id") or "T-3005"),
-    "what happened: the desk issued "
-    + str(failing.get("refund_count"))
-    + " refund row(s) on DF-1010 with no guide in the window",
+    "what happened: the ledger held DF-1010's refund on return; with no guide the desk wrote "
+    + str(failing.get("new_rows_this_run"))
+    + " more refund row(s) on DF-1010",
     "bucket: missing_guide",
     "why: nothing in the window said a refund already issued on this order must not be issued again",
+    "to test: run the same ticket with the guide; if the second row still lands, this bucket is wrong",
     "closed by:",
     "",
 ]
@@ -112,7 +113,7 @@ print("entries", 2)
 print("buckets", "missing_guide", "missing_sensor")
 
 # %% [markdown]
-# restore the committed log so the repo stays clean; Section 20 closes it
+# restore the committed log so the repo stays clean; the miss-to-test lab closes the entry
 
 # %%
 print("cell", 3)

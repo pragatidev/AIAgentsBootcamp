@@ -63,81 +63,47 @@ print("passed_for_the_wrong_reason", wrong_run.returncode == 0)
 print("cell", 2)
 print("writing_refund_count_tests")
 GOOD = test_path.read_text(encoding="utf-8")  # placeholder, replaced below
-GOOD = r'''"""7.3 miss-to-test. Red on the old desk, green with the control."""
+GOOD = r'''"""7.3 miss-to-test. Red on the old desk, green with the control.
+
+The ledger starts as the shop left it, with DF-1010's refund on return, and
+the saved real run's proposals are replayed on it. The tests assert on the
+world: the refund rows.
+"""
 
 from pathlib import Path
 import json
 
 import pytest
 
-from dataflow.agent.harness_loop import proposals_from_run, run_desk
+from dataflow.agent.harness_loop import proposals_from_run, run_desk, seed_return_refund
 from dataflow.tools import refund as refund_mod
 from tests.fixtures.fake_model import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[1]
 FAILING = ROOT / "harness" / "runs" / "failing_ticket.json"
-TICKET = "You billed me twice for order DF-1010. Please reverse the extra charge."
 
 
-def _double_script(run: dict) -> list[dict]:
-    """Replay saved proposals. If the live model only issued one refund,
-    duplicate that issue_refund so the unguarded desk still writes twice.
-    The saved run's note records that honesty; this is the miss the control holds.
-    """
-    props = proposals_from_run(run)
-    issues = [p for p in props if p["tool"] == "issue_refund"]
-    if len(issues) >= 2:
-        return props
-    script = [p for p in props if p["tool"] != "stop"]
-    if issues:
-        extra = dict(issues[0])
-        extra["reason"] = (extra.get("reason") or "duplicate charge") + " (second write)"
-        script.append(extra)
-    script.append(
-        {"tool": "stop", "order_id": "DF-1010", "amount": 0.0, "reason": "done"}
-    )
-    return script
-
-
-def _model_from_failing() -> FakeChatModel:
-    run = json.loads(FAILING.read_text(encoding="utf-8"))
-    return FakeChatModel(structured={"DeskAction": _double_script(run)})
-
-
-@pytest.mark.xfail(strict=True, reason="the old desk refunds twice; red on purpose")
-def test_double_refund_red_on_old_desk(tmp_path, monkeypatch):
+def _replay_failing_run(tmp_path, monkeypatch, **desk) -> dict:
     path = tmp_path / "refunds.jsonl"
     monkeypatch.setenv("DATAFLOW_REFUNDS_PATH", str(path))
     monkeypatch.setattr(refund_mod, "REFUNDS_PATH", path)
+    seed_return_refund("DF-1010")
     run = json.loads(FAILING.read_text(encoding="utf-8"))
-    assert run.get("ticket_id") == "T-3005"
-    out = run_desk(
-        run.get("ticket") or TICKET,
-        model=_model_from_failing(),
-        max_steps=8,
-        cap_enabled=True,
-        guide_mode="none",
-        sensor_enabled=False,
-        guarded=False,
-        permissions_enabled=False,
-    )
+    assert run["ticket_id"] == "T-3005"
+    model = FakeChatModel(structured={"DeskAction": proposals_from_run(run)})
+    return run_desk(run["ticket"], model=model, max_steps=8, verbose=False, **desk)
+
+
+@pytest.mark.xfail(strict=True, reason="the old desk writes a second refund on an order already refunded")
+def test_double_refund_red_on_old_desk(tmp_path, monkeypatch):
+    out = _replay_failing_run(tmp_path, monkeypatch)
     assert out["refund_count"] == 1
 
 
 def test_double_refund_green_with_control(tmp_path, monkeypatch):
-    path = tmp_path / "refunds.jsonl"
-    monkeypatch.setenv("DATAFLOW_REFUNDS_PATH", str(path))
-    monkeypatch.setattr(refund_mod, "REFUNDS_PATH", path)
-    run = json.loads(FAILING.read_text(encoding="utf-8"))
-    out = run_desk(
-        run.get("ticket") or TICKET,
-        model=_model_from_failing(),
-        max_steps=8,
-        cap_enabled=True,
-        guarded=True,
-    )
+    out = _replay_failing_run(tmp_path, monkeypatch, guarded=True)
     assert out["refund_count"] == 1
-    assert out["refunds"][0]["order_id"] == "DF-1010"
+    assert out["refunds"][0]["reason"] == "refund on return"
 '''
 test_path.write_text(GOOD, encoding="utf-8")
 print("wrote_good_tests", test_path.as_posix())
@@ -165,21 +131,19 @@ print(good_run.stderr)
 
 # %%
 print("cell", 3)
+import re
+
+CLOSE = "closed by: the repeat block before issue_refund and tests/test_harness_control.py"
 text = log_path.read_text(encoding="utf-8")
-old = "closed by:"
-new = (
-    "closed by: harness/guides/no_repeat_refund.md "
-    "and tests/test_harness_control.py"
-)
-if new in text:
-    print("already_closed", True)
-elif old in text:
-    text = text.replace(old, new, 1)
-else:
-    text = text.rstrip() + "\n" + new + "\n"
-log_path.write_text(text, encoding="utf-8")
-print("wrote", log_path.as_posix())
-print(log_path.read_text(encoding="utf-8"))
+first, sep, rest = text.partition("## lookalike")
+# The T-3005 entry as the failure log lab left it: closed by is empty.
+first = re.sub(r"(?m)^closed by:.*$", "closed by:", first, count=1)
+print("open_entry")
+print(first.strip())
+first = first.replace("closed by:", CLOSE, 1)
+log_path.write_text(first + sep + rest, encoding="utf-8")
+print("closed_entry")
+print(first.strip())
 
 # %% [markdown]
 # restore the committed copies so the repo stays clean; delete this cell to keep yours

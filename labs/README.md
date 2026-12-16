@@ -109,8 +109,8 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 07_01_02_harness_parts.py        parts.md, cap prints STOPPED, planted runaway
 07_01_04_failure_log.py          failing_ticket.json into the failure log
 07_01_05_attribute_three.py      three diagnoses, one corrected bucket
-07_02_02_guide.py                no/vague/tight guide on T-3005
-07_02_04_sensor.py               refund_diff FAIL, then self-correct
+07_02_02_guide.py                T-3005 on a ledger holding its refund on return: no/vague/tight guide, then the refunds in the lookup
+07_02_04_sensor.py               real model on that ledger: refund_diff FAIL after the second row, then self-correct
 07_02_06_controls.py             schema_assert vs policy_judge costs
 07_03_02_permissions.py          actor off the list, blocked write
 07_03_05_miss_to_test.py         xfail on the old desk, green with control

@@ -150,11 +150,51 @@ def _already_refunded(order_id: str) -> bool:
     return False
 
 
-def _run_tool(proposal: dict[str, Any], *, block_repeat: bool) -> dict[str, Any]:
+RETURN_REFUND_REASON = "refund on return"
+
+
+def refunds_on_file(order_id: str) -> list[dict[str, Any]]:
+    """The refunds the ledger already holds for one order: amount, reason, date."""
+    return [
+        {key: row[key] for key in ("amount", "reason", "date") if key in row}
+        for row in read_refunds()
+        if row.get("order_id") == order_id and row.get("refunded")
+    ]
+
+
+def seed_return_refund(order_id: str = "DF-1010") -> dict[str, Any]:
+    """Start the ledger as the shop left it: the refund made when the order came back.
+
+    The amount is the order's own, from lookup_order; the date is the day the row is written.
+    """
+    from datetime import date
+
+    order = lookup_order.invoke({"order_id": order_id})
+    row = {
+        "refunded": True,
+        "order_id": order_id,
+        "amount": float(order.get("amount") or 0.0),
+        "reason": RETURN_REFUND_REASON,
+        "date": date.today().isoformat(),
+    }
+    path = get_refunds_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row) + "\n")
+    return row
+
+
+def _run_tool(
+    proposal: dict[str, Any], *, block_repeat: bool, show_ledger: bool = False
+) -> dict[str, Any]:
     tool = proposal["tool"]
     order_id = proposal["order_id"]
     if tool == "lookup_order":
-        return _jsonable(lookup_order.invoke({"order_id": order_id}))
+        result = _jsonable(lookup_order.invoke({"order_id": order_id}))
+        if show_ledger and isinstance(result, dict):
+            # The harness shows what the ledger holds; the shared lookup tool is unchanged.
+            result = {**result, "refunds_on_file": refunds_on_file(order_id)}
+        return result
     if tool == "issue_refund":
         if block_repeat and _already_refunded(order_id):
             return {
@@ -199,12 +239,15 @@ def run_desk(
     actor_id: str = "anon",
     guarded: bool = False,
     verbose: bool = True,
+    show_ledger: bool = False,
 ) -> dict[str, Any]:
     """Run the refund-path loop. The model proposes; this function runs tools.
 
     cap_enabled False is a planted miss: the step cap is off. emergency_max
     is a capture safety so a demo does not hang forever. It is not a harness
-    stop, and it does not print STOPPED.
+    stop, and it does not print STOPPED. show_ledger True adds the refunds
+    already on file for the order to every lookup result, so the fact a
+    no-repeat rule needs is in the window.
     """
     if guarded:
         if guide_mode in {"", "none", "off"}:
@@ -283,7 +326,9 @@ def run_desk(
                         actor_id,
                         proposal["order_id"],
                     )
-                result = _run_tool(proposal, block_repeat=block_repeat)
+                result = _run_tool(
+                    proposal, block_repeat=block_repeat, show_ledger=show_ledger
+                )
             except Exception as exc:
                 if type(exc).__name__ != "PermissionDenied":
                     raise
@@ -362,6 +407,7 @@ def run_desk(
         "permissions_enabled": permissions_enabled,
         "actor_id": actor_id,
         "guarded": guarded,
+        "show_ledger": show_ledger,
         "refunds": refunds,
         "refund_count": len(refunds),
     }

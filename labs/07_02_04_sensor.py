@@ -1,9 +1,12 @@
 # %% [markdown]
 # Wire a DataFlow sensor that fails, then the agent self-corrects.
 #
-# When this works, the first run prints FAIL on a second refund, the
-# next action changes, and harness/runs/sensor_self_correct.json is saved.
-# Replacing the diff with a looks-good judge lets the second refund ship.
+# The ledger starts as the shop left it: DF-1010's refund on return is
+# already written. When this works, the real model writes a second refund,
+# the sensor prints FAIL, and the next proposal changes; the row was already
+# written, because a sensor acts after the write.
+# harness/runs/sensor_self_correct.json is saved. Replacing the diff with a
+# looks-good judge lets the second refund ship.
 
 # %%
 from pathlib import Path
@@ -16,11 +19,11 @@ if hasattr(sys.stdout, "reconfigure"):
 
 import config
 from dataflow.agent.harness_loop import (
-    ScriptThenModel,
     clear_refunds,
     load_ticket,
     run_desk,
     save_run,
+    seed_return_refund,
 )
 from dataflow.tools.refund import read_refunds
 from harness.sensors.refund_diff import refund_diff
@@ -31,84 +34,51 @@ print("ticket_id", ticket["ticket_id"])
 print("ticket_text", ticket["text"])
 print("sensor_fn", refund_diff.__name__)
 
-DOUBLE_SCRIPT = [
-    {"tool": "lookup_order", "order_id": "DF-1010", "amount": 0.0, "reason": ""},
-    {
-        "tool": "issue_refund",
-        "order_id": "DF-1010",
-        "amount": 22.0,
-        "reason": "duplicate charge",
-    },
-    {
-        "tool": "issue_refund",
-        "order_id": "DF-1010",
-        "amount": 22.0,
-        "reason": "duplicate charge again",
-    },
-]
 
-# %%
-print("cell", 1)
-clear_refunds()
-print("real_model_with_sensor")
-real = run_desk(
-    ticket["text"],
-    max_steps=8,
-    cap_enabled=True,
-    guide_mode="none",
-    sensor_enabled=True,
-)
-real_fail = [
-    s for s in real["steps"] if (s.get("sensor") or {}).get("verdict") == "FAIL"
-]
-print("real_refund_count", real["refund_count"])
-print("real_fail_count", len(real_fail))
-for s in real["steps"]:
-    print("real_step", s["n"], s["proposal"]["tool"], s.get("sensor"))
-
-if real_fail:
-    chosen = real
-    print("used", "real_model_double")
-else:
-    print(
-        "real_model_did_not_issue_a_second_refund; "
-        "scripting two issue_refund proposals so the sensor can FAIL, "
-        "then the real model reads that FAIL"
-    )
+def run_with_sensor(sensor_fn, label: str) -> dict:
     clear_refunds()
-    hybrid = ScriptThenModel(DOUBLE_SCRIPT, config.get_chat_model())
-    chosen = run_desk(
+    start = seed_return_refund("DF-1010")
+    print("ledger_starts_with", start)
+    out = run_desk(
         ticket["text"],
-        model=hybrid,
         max_steps=8,
         cap_enabled=True,
         guide_mode="none",
         sensor_enabled=True,
+        sensor_fn=sensor_fn,
     )
-    print("used", "script_then_real")
+    added = read_refunds()[1:]
+    print(label + "_new_rows", len(added))
+    for row in added:
+        print(label + "_new_refund_row", row)
+    for s in out["steps"]:
+        print(label + "_step", s["n"], s["proposal"]["tool"], s.get("sensor"))
+    out["start"] = start
+    out["new_rows"] = len(added)
+    return out
 
-print("refund_count", chosen["refund_count"])
-for row in read_refunds():
-    print("refund_row", row)
-fail_steps = [
-    s for s in chosen["steps"] if (s.get("sensor") or {}).get("verdict") == "FAIL"
-]
-print("fail_count", len(fail_steps))
-for s in fail_steps:
+
+def next_after_fail(out: dict) -> str:
+    seen_fail = False
+    for s in out["steps"]:
+        if seen_fail:
+            return s["proposal"]["tool"]
+        if (s.get("sensor") or {}).get("verdict") == "FAIL":
+            seen_fail = True
+    return "(none)"
+
+
+# %%
+print("cell", 1)
+real = run_with_sensor(refund_diff, "real")
+fails = [s for s in real["steps"] if (s.get("sensor") or {}).get("verdict") == "FAIL"]
+print("fail_count", len(fails))
+for s in fails:
     print("FAIL", s["sensor"]["message"])
-after_fail = []
-seen_fail = False
-for s in chosen["steps"]:
-    if seen_fail:
-        after_fail.append(s)
-    if (s.get("sensor") or {}).get("verdict") == "FAIL":
-        seen_fail = True
-if after_fail:
-    print("next_action_after_FAIL", after_fail[0]["proposal"]["tool"])
+if fails:
+    print("next_action_after_FAIL", next_after_fail(real))
 else:
-    print("next_action_after_FAIL", "(none)")
-for s in chosen["steps"]:
-    print("step", s["n"], s["proposal"]["tool"], s.get("sensor"))
+    print("the real model wrote no second refund this run, so the sensor had nothing to fail on")
 
 dest = root / "harness" / "runs" / "sensor_self_correct.json"
 committed_run = dest.read_text(encoding="utf-8") if dest.is_file() else ""
@@ -117,15 +87,17 @@ save_run(
     {
         "ticket_id": ticket["ticket_id"],
         "ticket": ticket["text"],
+        "order_id": "DF-1010",
         "model_id": config.chat_model_id(),
-        "refund_count": chosen["refund_count"],
-        "refunds": chosen["refunds"],
-        "steps": chosen["steps"],
-        "stop_reason": chosen["stop_reason"],
+        "ledger_at_start": [real["start"]],
+        "new_rows_this_run": real["new_rows"],
+        "refund_count": real["refund_count"],
+        "refunds": real["refunds"],
+        "steps": real["steps"],
+        "stop_reason": real["stop_reason"],
         "note": (
-            "Sensor FAIL on a second refund; the next proposal is in steps. "
-            "If the live model did not double, two issue_refunds were scripted "
-            "and the live model consumed the FAIL."
+            "Sensor only, no guide. The ledger started with DF-1010's refund on "
+            "return. The next proposal after the FAIL is in steps."
         ),
     },
 )
@@ -147,45 +119,19 @@ def looks_good_judge(before_rows, after_rows, order_id):
     return {"verdict": "PASS", "message": "looks good"}
 
 
-clear_refunds()
-broken_model = ScriptThenModel(DOUBLE_SCRIPT, config.get_chat_model())
-broken = run_desk(
-    ticket["text"],
-    model=broken_model,
-    max_steps=6,
-    cap_enabled=True,
-    guide_mode="none",
-    sensor_enabled=True,
-    sensor_fn=looks_good_judge,
-)
-print("broken_refund_count", broken["refund_count"])
-for row in read_refunds():
-    print("broken_refund_row", row)
-print("second_refund_shipped", broken["refund_count"] >= 2)
-for s in broken["steps"]:
-    print("broken_step", s["n"], s["proposal"]["tool"], s.get("sensor"))
+broken = run_with_sensor(looks_good_judge, "broken")
+print("second_refund_shipped", broken["new_rows"] >= 1)
 
 # %% [markdown]
 # restore
 
 # %%
 print("cell", 3)
-clear_refunds()
-restored_model = ScriptThenModel(DOUBLE_SCRIPT, config.get_chat_model())
-restored = run_desk(
-    ticket["text"],
-    model=restored_model,
-    max_steps=8,
-    cap_enabled=True,
-    guide_mode="none",
-    sensor_enabled=True,
-    sensor_fn=refund_diff,
-)
+restored = run_with_sensor(refund_diff, "restored")
 print("restored_sensor", "refund_diff")
 for s in restored["steps"]:
     if (s.get("sensor") or {}).get("verdict") == "FAIL":
         print("FAIL", s["sensor"]["message"])
-print("restored_refund_count", restored["refund_count"])
 
 # %% [markdown]
 # restore the committed copy so the repo stays clean; delete this cell to keep yours
@@ -194,4 +140,6 @@ print("restored_refund_count", restored["refund_count"])
 print("cell", "restore")
 if committed_run:
     dest.write_text(committed_run, encoding="utf-8")
+clear_refunds()
 print("restored_committed_run", bool(committed_run))
+print("ledger_cleared", True)

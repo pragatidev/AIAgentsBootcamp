@@ -3,10 +3,10 @@
 ## T-3005 double refund
 
 ticket: T-3005
-what happened: the desk issued 1 refund row(s) on DF-1010 with no guide in the window
-bucket: missing_guide
-why: nothing in the window said a refund already issued on this order must not be issued again
-closed by: harness/guides/no_repeat_refund.md and tests/test_harness_control.py
+what happened: the ledger held DF-1010's refund on return; with no guide the desk looked the order up and wrote a second refund
+bucket: context_problem (first written as missing_guide)
+why: with the tight guide the second refund still landed; with the refunds on file in the lookup result (show_ledger) the desk declined, with or without the guide
+closed by: the repeat block before issue_refund and tests/test_harness_control.py
 
 ## lookalike claimed refund on a miss
 
