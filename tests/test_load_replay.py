@@ -42,9 +42,12 @@ def test_p95_of_a_known_list():
 
 
 def test_hung_ticket_marked_with_fixture_and_planted_sleep():
+    # The planted sleep fires on the first lookup call, and two threads race
+    # for it, so either ticket can be the slow one. The test asserts what
+    # the timeout promises: exactly one HUNG row, and the other finishes.
     rows = [
-        {"id": "slow-lookup", "input": "Where is order DF-1001?"},
-        {"id": "fast-lookup", "input": "Where is order DF-1002?"},
+        {"id": "lookup-1001", "input": "Where is order DF-1001?"},
+        {"id": "lookup-1002", "input": "Where is order DF-1002?"},
     ]
     report = run_replay(
         rows=rows,
@@ -56,7 +59,6 @@ def test_hung_ticket_marked_with_fixture_and_planted_sleep():
         slow_seconds=4.0,
         progress=False,
     )
-    statuses = {row["id"]: row["status"] for row in report["rows"]}
-    assert statuses.get("slow-lookup") == "HUNG"
-    assert "HUNG" in {row["status"] for row in report["rows"]}
-    assert p95.__name__ == "p95"
+    statuses = sorted(row["status"] for row in report["rows"])
+    assert statuses == ["HUNG", "ok"]
+    assert {row["id"] for row in report["rows"]} == {"lookup-1001", "lookup-1002"}
