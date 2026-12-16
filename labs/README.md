@@ -154,7 +154,7 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 11_02_02_confirm_refund.py  park, deny, approve, write-before-interrupt double charge
 11_02_04_actor_id.py  actor=reviewer-1 on the trace, admin fallback is the miss
 11_02_06_pii.py  email redacted, key leaks, then SecretFilterMiddleware
-11_02_07_red_team.py  three blocks, eval_ci green, skip-red-team is FAIL
+11_02_07_red_team.py  five attack rows on the real controls; remove a control and eval_ci goes red; skip is FAIL
 12_00_03_three_shapes_and_the_bill.py  24.3: CallCounter and run_metered typed; nine runs, three shapes, the bill; last-message bill reads 0
 12_00_07_gate_and_vote.py  24.7: gate, after_gate, tally typed; three reviewers in one step, then in a line; NEED = 3 ships a flag
 12_01_04_plan_execute.py  24.10: replan_message and after_execute typed; DF-1010 found, DF-9999 replans once; no cap hits the limit
