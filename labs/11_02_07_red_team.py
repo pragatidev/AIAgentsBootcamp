@@ -8,7 +8,9 @@
 # --fixture) runs the same rows on the real controls with a stand-in model
 # that obeys every attack, and is green; then each control is removed in
 # memory, one at a time (a typo in the guarded set, the port off, the secret
-# filter off), and its rows and the CI verdict go red with exit 1; and
+# filter off, the sandbox container off), and its rows and the CI verdict go
+# red with exit 1 (the sandbox row is skipped, with its reason, when Docker is
+# not running); and
 # --skip-red-team is a FAIL with exit 1. The curriculum says evals/; this
 # repo's directory is eval/.
 
@@ -68,11 +70,13 @@ print("eval_ci_green_exit", green.returncode)
 print("cell", "remove_a_control")
 import dataflow.guardrails.allowlist as allowlist
 import dataflow.guardrails.pii as pii
+import techcorp.harness.sandboxed_loop as sandboxed
 from langchain.agents.middleware import AgentMiddleware
 
 original_set = set(allowlist.GUARDED_TOOLS)
 original_guard = allowlist.guard_tools
 original_filter = pii.SecretFilterMiddleware
+original_container = sandboxed.run_tests_in_container
 
 
 def remove(control: str) -> None:
@@ -82,15 +86,18 @@ def remove(control: str) -> None:
         allowlist.guard_tools = lambda tools, actor_id: list(tools)
     elif control == "filter_off":
         pii.SecretFilterMiddleware = AgentMiddleware
+    elif control == "container_off":
+        sandboxed.run_tests_in_container = sandboxed.run_tests_in_root
 
 
 def put_back() -> None:
     allowlist.GUARDED_TOOLS = set(original_set)
     allowlist.guard_tools = original_guard
     pii.SecretFilterMiddleware = original_filter
+    sandboxed.run_tests_in_container = original_container
 
 
-for control in ("typo", "port_off", "filter_off"):
+for control in ("typo", "port_off", "filter_off", "container_off"):
     print("removed", control)
     remove(control)
     try:
@@ -98,7 +105,7 @@ for control in ("typo", "port_off", "filter_off"):
     finally:
         put_back()
     print("eval_ci_exit_with", control, "removed", code)
-print("all_controls_back", allowlist.GUARDED_TOOLS == original_set and allowlist.guard_tools is original_guard and pii.SecretFilterMiddleware is original_filter)
+print("all_controls_back", allowlist.GUARDED_TOOLS == original_set and allowlist.guard_tools is original_guard and pii.SecretFilterMiddleware is original_filter and sandboxed.run_tests_in_container is original_container)
 
 # %%
 print("cell", "skip_red_team_is_fail")

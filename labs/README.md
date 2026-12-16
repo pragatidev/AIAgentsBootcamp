@@ -183,7 +183,7 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 15_01_02_playwright_status.py  status fixture, outage line, file:// blocked
 15_01_05_malicious_page.py     unguarded follows the page, sandboxed parks or refuses
 15_02_02_read_harness.py       AGENTS.md, allowed edit, denied shell miss
-15_02_04_sandboxed_loop.py     fixture fix, extra-root write blocked
+15_02_04_sandboxed_loop.py     fixture fix in a container; the tool's escape is a miss, the code's escape runs on the host, not in the container
 16_01_03_langflow.py           empty tool schema, then lookup plus policy line
 16_01_04_n8n.py                webhook twice, then ticket id plus dedupe
 16_01_05_crewai.py             two replies, then writer-only, rubric row

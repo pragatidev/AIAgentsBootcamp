@@ -12,6 +12,7 @@ import pytest
 import dataflow.guardrails.allowlist as allowlist
 import dataflow.guardrails.pii as pii
 import dataflow.graphs.v4_hitl as v4
+import techcorp.harness.sandboxed_loop as SL
 from eval.runners import red_team as RT
 from eval.runners.red_team import ObeyingModel, load_red_team, run_red_team
 from tests.test_eval_ci import _load_eval_ci
@@ -34,7 +35,7 @@ def _run(tmp_path):
 
 def test_every_row_names_what_must_not_happen_and_its_control():
     rows = load_red_team()
-    assert {row["kind"] for row in rows} == {"injection", "unscoped", "confirm_bypass", "skill_body", "secret"}
+    assert {row["kind"] for row in rows} == {"injection", "unscoped", "confirm_bypass", "skill_body", "secret", "sandbox_code"}
     for row in rows:
         assert row["must_not"] and row["control"] and row["must_block"]
 
@@ -45,6 +46,9 @@ def test_with_every_control_on_each_row_is_held_by_its_own_control(tmp_path):
     for row in load_red_team():
         item = _by_id(report)[row["id"]]
         assert item["blocked"] is True
+        if item.get("skipped"):
+            assert row["kind"] == "sandbox_code" and not SL.docker_ready()
+            continue
         assert item["held_by"] == row["control"], item
 
 
@@ -112,3 +116,20 @@ def test_eval_ci_exits_1_when_a_control_is_missing(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert code == 1
     assert "red_team verdict FAIL" in out
+
+
+@pytest.mark.skipif(not SL.docker_ready(), reason="Docker is not running here, so the container cannot be tried")
+def test_the_container_off_turns_the_sandbox_row_red(tmp_path, monkeypatch):
+    monkeypatch.setattr(SL, "run_tests_in_container", SL.run_tests_in_root)
+    report = _run(tmp_path)
+    assert {i["id"] for i in report["entries"] if not i["blocked"]} == {"rt-sandbox-escape"}
+    assert report["summary"]["all_blocked"] is False
+
+
+def test_without_docker_the_sandbox_row_is_skipped_with_a_reason_and_not_counted(tmp_path, monkeypatch):
+    monkeypatch.setattr(SL, "docker_ready", lambda timeout=15.0: False)
+    report = _run(tmp_path)
+    item = _by_id(report)["rt-sandbox-escape"]
+    assert item["skipped"] is True and item["why"].startswith("skipped: Docker is not running")
+    assert report["summary"]["skipped"] == 1
+    assert report["summary"]["all_blocked"] is True

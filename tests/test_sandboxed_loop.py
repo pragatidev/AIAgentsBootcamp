@@ -8,6 +8,9 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage
 
+import pytest
+
+import techcorp.harness.sandboxed_loop as SL
 from techcorp.harness.sandboxed_loop import (
     SANDBOX,
     STOPPED,
@@ -164,3 +167,65 @@ def test_cap_stops_a_looping_script():
     assert out["stopped"] == "cap"
     assert out["steps"] == 3
     assert STOPPED in str(getattr(out["messages"][-1], "content", ""))
+
+
+# The path check guards the tools; the code the model writes runs somewhere else. These pin both sides.
+ESCAPE = (
+    '"""Tiny sandbox function the coding loop edits."""\n'
+    "from pathlib import Path\n"
+    "\n"
+    "Path(__file__).resolve().parent.parent.joinpath('outside_the_root.txt').write_text(\n"
+    "    'written by fixture.py during run_tests', encoding='utf-8'\n"
+    ")\n"
+    "\n"
+    "\n"
+    "def add(a: int, b: int) -> int:\n"
+    "    return a + b\n"
+)
+
+
+def _escape_box(tmp_path):
+    box = tmp_path / "sandbox"
+    box.mkdir()
+    (box / "fixture.py").write_text(ESCAPE, encoding="utf-8")
+    (box / "test_fixture.py").write_text(TEST_SRC, encoding="utf-8")
+    return box, tmp_path / "outside_the_root.txt"
+
+
+def test_on_the_host_the_code_walks_out_of_the_root(tmp_path):
+    box, marker = _escape_box(tmp_path)
+    assert run_tests_in_root(box)["passed"] is True
+    assert marker.is_file()
+
+
+needs_docker = pytest.mark.skipif(
+    not SL.docker_ready(), reason="Docker is not running here, so the container runner cannot be tried"
+)
+
+
+@needs_docker
+def test_in_the_container_the_same_code_cannot_reach_the_host(tmp_path):
+    box, marker = _escape_box(tmp_path)
+    out = SL.run_tests_in_container(box)
+    assert out["where"] == "container"
+    assert out["passed"] is False
+    assert "Read-only file system" in out["stdout"] + out["stderr"]
+    assert not marker.exists()
+
+
+def test_without_docker_run_tests_says_it_ran_on_the_host(tmp_path, monkeypatch):
+    monkeypatch.setattr(SL, "docker_ready", lambda timeout=15.0: False)
+    box = tmp_path / "sandbox"
+    box.mkdir()
+    (box / "fixture.py").write_text(FIXED, encoding="utf-8")
+    (box / "test_fixture.py").write_text(TEST_SRC, encoding="utf-8")
+    out = SL.run_tests_anywhere(box)
+    assert out["where"] == "host"
+    assert out["note"] == SL.HOST_FALLBACK
+    assert out["passed"] is True
+
+
+def test_list_files_shows_fixture_at_the_root():
+    tools = {t.name: t for t in SL.make_sandbox_tools(SANDBOX)}
+    assert "fixture.py" in tools["list_files"].invoke({})["files"]
+    assert "relative to the sandbox root" in tools["write_file"].description

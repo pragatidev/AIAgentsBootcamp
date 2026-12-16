@@ -1,0 +1,6 @@
+# The sandbox the coding loop's tests run in (techcorp/harness/sandboxed_loop.py).
+# Built once with the network on: docker build -t dataflow-sandbox:pytest-9.1.1 - < Dockerfile.sandbox
+# Run with the network off, no environment passed in, a read-only root and the sandbox folder the only mount.
+FROM python:3.11-slim
+RUN pip install --no-cache-dir pytest==9.1.1
+WORKDIR /sandbox
