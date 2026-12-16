@@ -758,6 +758,24 @@ def _actor_from_key(x_api_key: str | None, x_actor_id: str | None) -> tuple[str,
     return owner or "anon", ""
 
 
+def _resume_tool(thread_id: str | None, resume: Any) -> str:
+    """The guarded tool a resume would call, or "" when it calls none.
+
+    A refund parks before its write; the reviewer's answer is the write.
+    approve calls issue_refund and reject calls decline_refund, so the
+    resuming actor meets the same allowlist the parked call met. An answer
+    the graph does not understand writes nothing, so it needs no check.
+    """
+    if not thread_id or resume is None:
+        return ""
+    if _thread_kind(thread_id, "rag") != "refund":
+        return ""
+    from dataflow.graphs.v4_hitl import _parse_decision
+
+    action, _ = _parse_decision(resume, 0.0)
+    return {"approve": "issue_refund", "reject": "decline_refund"}.get(action, "")
+
+
 def ready() -> tuple[bool, str]:
     """Readiness: can this process reach its checkpointer right now?
 
@@ -928,6 +946,43 @@ try:
                     route="refund",
                     reply=str(exc),
                     parked=False,
+                    payload={
+                        "error": "ToolNotAllowed",
+                        "actor": exc.actor_id,
+                        "tool": exc.tool_name,
+                    },
+                    actor=actor,
+                )
+        resume_tool = _resume_tool(body.thread_id, body.resume) if _enforce_actor() and not ticket else ""
+        if resume_tool:
+            from dataflow.guardrails.allowlist import ToolNotAllowed, check_tool_call
+            from harness.permissions import set_permission_context
+
+            set_permission_context(enabled=True, actor_id=actor)
+            try:
+                check_tool_call(resume_tool, actor)
+            except ToolNotAllowed as exc:
+                rid = getattr(request.state, "request_id", "") or ""
+                _append_http_log(
+                    {
+                        "request_id": rid,
+                        "thread_id": body.thread_id or "",
+                        "route": "refund",
+                        "parked": True,
+                        "actor": actor,
+                        "tokens": {"input": 0, "output": 0, "total": 0},
+                        "ms": 0,
+                        "model": "",
+                        "ticket_chars": 0,
+                        "trace_path": "",
+                        "tool_refused": True,
+                    }
+                )
+                return RunResponse(
+                    thread_id=str(body.thread_id or ""),
+                    route="refund",
+                    reply=str(exc),
+                    parked=True,
                     payload={
                         "error": "ToolNotAllowed",
                         "actor": exc.actor_id,

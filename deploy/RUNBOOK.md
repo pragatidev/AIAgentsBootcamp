@@ -27,7 +27,7 @@ one refuse and one park, each asserted. Red is exit 1.
 POST /run
 
 Header `x-api-key`: the desk key from the environment.
-Header `x-actor-id`: optional. The actor is the key's owner; a header naming anyone else gets 403. Each reviewer has their own key.
+Header `x-actor-id`: optional. The actor is the key's owner; a header naming anyone else gets 403. Each reviewer has their own key. An approve or reject by thread id meets the same allowlist as the ticket that parked it: a key whose owner may not call the refund tools gets ToolNotAllowed, and the refund stays parked.
 
 Body:
 

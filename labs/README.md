@@ -194,7 +194,7 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 17_01_03_serve.py              health, 422 on free text, ticket prints thread_id
 17_01_05_postgres_resume.py    park on Postgres, kill, approve by thread id after restart
 17_01_06_secrets.py            a fake key leaks into an image; the committed .dockerignore stops it
-17_02_02_actor_header.py       401, allowlist refuse, spoofed actor approves, then 403
+17_02_02_actor_header.py       401, allowlist refuse, spoofed actor approves, then 403; a partner key's approve refused
 17_02_04_rate_limit.py         burst 20, 429 Retry-After, second key 200, limit off
 17_02_06_docker.py             broken image exits 1; fixed stack parks, restarts, approves
 17_03_02_request_id.py         trace row with request id; drop-id concurrent miss

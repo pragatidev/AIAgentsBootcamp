@@ -7,7 +7,10 @@
 # same partner key sends x-actor-id: reviewer-1, parks the DF-1001 refund,
 # approves it, and the ledger row says the reviewer did it. The fix: the actor
 # is the key's owner, that header gets a 403, and the reviewer's own key
-# parks and approves in the reviewer's name.
+# parks and approves in the reviewer's name. Last, the approve meets the
+# allowlist too: the reviewer parks a refund, the partner key sends only the
+# thread id and approve, gets ToolNotAllowed, and the refund stays parked
+# until the reviewer approves it.
 
 # %%
 from pathlib import Path
@@ -160,6 +163,25 @@ try:
     print("reviewer_park_status", code, "parked", body.get("parked"), "actor", body.get("actor"))
     code, body = post_run(url, {"thread_id": body.get("thread_id"), "resume": "approve"}, reviewer)
     print("reviewer_approve_status", code)
+    print("reviewer_approve_reply", body.get("reply"))
+    rows = ledger()
+    print("ledger_last_row", json.dumps(rows[-1]) if rows else None)
+finally:
+    stop_server(proc)
+
+# %%
+print("cell", "the_approve_meets_the_allowlist_too")
+before = len(ledger())
+proc, url = start_server()
+try:
+    code, body = post_run(url, {"ticket": ticket}, {"x-api-key": "desk-key"})
+    print("reviewer_park_status", code, "parked", body.get("parked"), "actor", body.get("actor"))
+    thread = body.get("thread_id")
+    code, body = post_run(url, {"thread_id": thread, "resume": "approve"}, {"x-api-key": "partner-key"})
+    print("partner_approve_status", code, "parked", body.get("parked"))
+    print("partner_approve_reply", body.get("reply"))
+    print("ledger_rows_unchanged", len(ledger()) == before)
+    code, body = post_run(url, {"thread_id": thread, "resume": "approve"}, {"x-api-key": "desk-key"})
     print("reviewer_approve_reply", body.get("reply"))
     rows = ledger()
     print("ledger_last_row", json.dumps(rows[-1]) if rows else None)

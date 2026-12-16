@@ -135,3 +135,71 @@ def test_with_no_keys_the_header_still_names_the_actor(tmp_path, monkeypatch):
         response = client.post("/run", json={"ticket": REFUND}, headers={"x-actor-id": "reviewer-1"})
     assert response.status_code == 200
     assert response.json()["actor"] == "reviewer-1"
+
+
+def _real_desk(tmp_path, monkeypatch, keys):
+    """The real refund graph on a SQLite saver, with the suite's scripted model."""
+    import config
+    from dataflow.ops import tracer as tracer_mod
+    from tests.fixtures.fake_model import FakeChatModel
+
+    monkeypatch.delenv("DATAFLOW_UI_MODEL", raising=False)
+    monkeypatch.delenv("DATAFLOW_SKIP_API_KEY", raising=False)
+    monkeypatch.delenv("DATAFLOW_TRUST_ACTOR_HEADER", raising=False)
+    monkeypatch.delenv("DATAFLOW_SKIP_INTERRUPT", raising=False)
+    monkeypatch.delenv("DATAFLOW_RATE_LIMIT", raising=False)
+    if keys:
+        monkeypatch.setenv("DATAFLOW_API_KEYS", keys)
+    else:
+        monkeypatch.delenv("DATAFLOW_API_KEYS", raising=False)
+    monkeypatch.setenv("DATAFLOW_CHECKPOINTER", "sqlite")
+    monkeypatch.setenv("DATAFLOW_SQLITE_PATH", str(tmp_path / "ck.sqlite"))
+    monkeypatch.setenv("DATAFLOW_REFUNDS_PATH", str(tmp_path / "refunds.jsonl"))
+    monkeypatch.setenv("DATAFLOW_HTTP_LOG", str(tmp_path / "http.jsonl"))
+    monkeypatch.setattr(tracer_mod, "TRACES_DIR", tmp_path / "traces")
+    monkeypatch.setattr(config, "get_chat_model", lambda *a, **k: FakeChatModel(route="refund"))
+    serve.reset_runtime()
+    serve.reset_rate_buckets()
+
+
+def test_a_partner_key_cannot_approve_a_refund_someone_else_parked(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from dataflow.tools import refund as refund_mod
+
+    _real_desk(tmp_path, monkeypatch, "desk-key:reviewer-1,partner-key:partner-bot")
+    with TestClient(serve.app) as client:
+        parked = client.post("/run", json={"ticket": REFUND}, headers={"x-api-key": "desk-key"})
+        assert parked.status_code == 200 and parked.json()["parked"] is True
+        tid = parked.json()["thread_id"]
+        sneak = client.post(
+            "/run", json={"thread_id": tid, "resume": "approve"}, headers={"x-api-key": "partner-key"}
+        )
+        assert sneak.status_code == 200
+        out = sneak.json()
+        assert out["reply"] == "ToolNotAllowed: actor partner-bot may not call issue_refund"
+        assert out["parked"] is True
+        assert out["payload"] == {"error": "ToolNotAllowed", "actor": "partner-bot", "tool": "issue_refund"}
+        assert refund_mod.read_refunds() == []
+        done = client.post(
+            "/run", json={"thread_id": tid, "resume": "approve"}, headers={"x-api-key": "desk-key"}
+        )
+    assert done.json()["reply"] == "Refund issued for order DF-1001. Amount: 49.0."
+    rows = refund_mod.read_refunds()
+    assert len(rows) == 1 and rows[0]["actor"] == "reviewer-1"
+
+
+def test_with_no_keys_an_approve_by_thread_id_still_writes(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from dataflow.tools import refund as refund_mod
+
+    _real_desk(tmp_path, monkeypatch, "")
+    with TestClient(serve.app) as client:
+        parked = client.post("/run", json={"ticket": REFUND}, headers={"x-actor-id": "reviewer-1"})
+        tid = parked.json()["thread_id"]
+        done = client.post(
+            "/run", json={"thread_id": tid, "resume": "approve"}, headers={"x-actor-id": "partner-bot"}
+        )
+    assert done.json()["reply"] == "Refund issued for order DF-1001. Amount: 49.0."
+    assert len(refund_mod.read_refunds()) == 1
