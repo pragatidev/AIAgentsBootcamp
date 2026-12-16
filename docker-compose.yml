@@ -40,12 +40,19 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.capstone
+      args:
+        BASE: ${CAPSTONE_BASE:-python:3.11-slim}
     command: ["uvicorn", "research_agent.serve:app", "--host", "0.0.0.0", "--port", "8101"]
     ports:
       - "8101:8101"
     environment:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3:8b}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8101/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
 
   talentflow:
     profiles: ["capstone"]
@@ -53,12 +60,19 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.capstone
+      args:
+        BASE: ${CAPSTONE_BASE:-python:3.11-slim}
     command: ["uvicorn", "talentflow.serve:app", "--host", "0.0.0.0", "--port", "8102"]
     ports:
       - "8102:8102"
     environment:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3:8b}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8102/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
 
 volumes:
   pgvector_data:

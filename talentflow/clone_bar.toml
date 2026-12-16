@@ -30,7 +30,7 @@ writes = "none"
 why = "the pipeline never contacts a candidate; a recruiter reads the ranking"
 
 [compose]
-up = "docker compose --profile capstone up -d --build talentflow"
+up = "docker compose --profile capstone up -d --build --wait talentflow"
 down = "docker compose --profile capstone down"
 url = "http://127.0.0.1:8102"
 

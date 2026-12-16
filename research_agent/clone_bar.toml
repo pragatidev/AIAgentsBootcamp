@@ -30,7 +30,7 @@ writes = "none"
 why = "it writes a report a person reads; no tool writes to DataFlow"
 
 [compose]
-up = "docker compose --profile capstone up -d --build research"
+up = "docker compose --profile capstone up -d --build --wait research"
 down = "docker compose --profile capstone down"
 url = "http://127.0.0.1:8101"
 

@@ -28,16 +28,20 @@ def test_each_capstone_service_runs_a_door_that_exists_on_its_own_port():
         svc = SERVICES[name]
         assert svc["profiles"] == ["capstone"]
         assert svc["build"]["dockerfile"] == "Dockerfile.capstone"
+        assert svc["build"]["args"]["BASE"] == "${CAPSTONE_BASE:-python:3.11-slim}"
         assert svc["command"][:2] == ["uvicorn", module + ":app"] and svc["command"][-1] == str(port)
         assert svc["ports"] == [f"{port}:{port}"]
         assert svc["environment"]["OLLAMA_BASE_URL"] == SERVICES["dataflow"]["environment"]["OLLAMA_BASE_URL"]
         assert "env_file" not in svc, "no key reaches a capstone container"
+        assert f"127.0.0.1:{port}/health" in " ".join(svc["healthcheck"]["test"]), "up --wait needs a healthcheck"
         assert importlib.import_module(module).app is not None
 
 
 def test_the_capstone_image_installs_the_serve_pins_and_deepagents():
     docker = (ROOT / "Dockerfile.capstone").read_text(encoding="utf-8")
-    assert docker.splitlines()[2] == "FROM python:3.11-slim"
+    lines = docker.splitlines()
+    assert "ARG BASE=python:3.11-slim" in lines and "FROM ${BASE}" in lines
+    assert "HEALTHCHECK NONE" in lines, "no healthcheck inherited from a desk image used as BASE"
     assert "requirements-capstone.txt" in docker and "constraints.txt" in docker
     reqs = (ROOT / "requirements-capstone.txt").read_text(encoding="utf-8").splitlines()
     assert "-r requirements-serve.txt" in reqs

@@ -1,8 +1,14 @@
 # The capstone services' image (Section 36): the serve image's base and pins, plus deepagents for the research
 # agent. docker compose --profile capstone builds it for the research and talentflow services; each sets its command.
-FROM python:3.11-slim
+# BASE is the serve image's own base. On a slow line, build on the desk image you already built from the same pins
+# (CAPSTONE_BASE=dataflow-desk:live docker compose --profile capstone up -d --build research): pip then fetches only
+# deepagents and what it adds.
+ARG BASE=python:3.11-slim
+FROM ${BASE}
 WORKDIR /app
 COPY requirements-serve.txt requirements-capstone.txt constraints.txt /app/
 RUN pip install --no-cache-dir --timeout 120 --retries 10 -r /app/requirements-capstone.txt
 COPY . /app
 ENV PYTHONUNBUFFERED=1
+# the desk image's healthcheck asks port 8000's /ready; these services answer /health on their own ports
+HEALTHCHECK NONE
