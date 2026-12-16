@@ -736,11 +736,43 @@ def _thread_kind(thread_id: str, default: str) -> str:
     return default
 
 
+def _actor_from_key(x_api_key: str | None, x_actor_id: str | None) -> tuple[str, str]:
+    """The actor the desk acts for, and why the door refuses ("" when it does not).
+
+    With keys configured, the actor is the key's owner. x-actor-id is
+    something the caller writes, so it may only name that same owner; a
+    header that names anyone else is refused with a 403. Each reviewer has
+    their own key. With no keys (a laptop), with the key check skipped, or
+    with DATAFLOW_TRUST_ACTOR_HEADER=1 (the break the actor lab shows),
+    _actor_for's rule stands: the header wins.
+    """
+    if not _enforce_actor() or _flag("DATAFLOW_TRUST_ACTOR_HEADER"):
+        return _actor_for(x_api_key, x_actor_id), ""
+    owner = parse_api_keys().get(x_api_key or "", "")
+    claimed = (x_actor_id or "").strip()
+    if claimed and claimed != owner:
+        return owner or "anon", (
+            "x-actor-id names " + claimed + ", but this key belongs to "
+            + (owner or "no named owner") + ": the actor is the key's owner"
+        )
+    return owner or "anon", ""
+
+
 try:
+    from contextlib import asynccontextmanager
+
     from fastapi import FastAPI, Header, Request
     from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
-    app = FastAPI(title="DataFlow desk")
+    @asynccontextmanager
+    async def _startup(_app):
+        if not parse_api_keys():
+            print("note: DATAFLOW_API_KEYS is empty, so x-actor-id names the actor as the caller wrote it: actors are claims here", flush=True)
+        elif _flag("DATAFLOW_TRUST_ACTOR_HEADER"):
+            print("note: DATAFLOW_TRUST_ACTOR_HEADER=1, so x-actor-id overrides the key's owner: actors are claims here", flush=True)
+        yield
+
+    app = FastAPI(title="DataFlow desk", lifespan=_startup)
 
     @app.middleware("http")
     async def add_request_id(request: Request, call_next):
@@ -823,7 +855,9 @@ try:
                 status_code=429,
                 headers={"Retry-After": str(seconds)},
             )
-        actor = _actor_for(x_api_key, x_actor_id)
+        actor, refused = _actor_from_key(x_api_key, x_actor_id)
+        if refused:
+            return JSONResponse({"detail": refused}, status_code=403)
         ticket = (body.ticket or "").strip()
         if _enforce_actor() and _looks_like_refund(ticket):
             from dataflow.guardrails.allowlist import ToolNotAllowed, check_tool_call

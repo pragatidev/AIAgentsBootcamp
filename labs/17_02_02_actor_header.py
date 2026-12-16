@@ -1,10 +1,13 @@
 # %% [markdown]
-# Put an actor id on POST /run.
+# Who is calling: an API key, and an actor you can trust.
 #
-# When this works: no key is 401; a good key with an actor off the
-# allowlist is refused at the tool; a good key with a reviewer parks
-# the refund and the actor prints on the trace line. The break removes
-# the header check and a stranger reaches the graph.
+# When this works, on the real model: no key is 401; a key is 200; the
+# partner's key, whose owner the allowlist refuses, is refused at the tool.
+# The break (DATAFLOW_TRUST_ACTOR_HEADER=1, how the door used to work): the
+# same partner key sends x-actor-id: reviewer-1, parks the DF-1001 refund,
+# approves it, and the ledger row says the reviewer did it. The fix: the actor
+# is the key's owner, that header gets a 403, and the reviewer's own key
+# parks and approves in the reviewer's name.
 
 # %%
 from pathlib import Path
@@ -26,10 +29,12 @@ if hasattr(sys.stdout, "reconfigure"):
 import config
 
 print("model", config.chat_model_id())
-print("cue", "dataflow/serve/app.py focus x-api-key")
+print("cue", "dataflow/serve/app.py focus _actor_from_key")
 
-refunds = tempfile.NamedTemporaryFile(prefix="refunds-", suffix=".jsonl", delete=False)
-refunds.close()
+work = Path(tempfile.mkdtemp(prefix="actor-lab-"))
+refunds = work / "refunds.jsonl"
+KEYS = "desk-key:reviewer-1,partner-key:partner-bot"
+ticket = "Please refund order DF-1001. The desk lamp is unused."
 
 
 def free_port() -> int:
@@ -40,7 +45,7 @@ def free_port() -> int:
     return port
 
 
-def wait_health(url: str, tries: int = 80) -> None:
+def wait_health(url: str, tries: int = 120) -> None:
     last = ""
     for _ in range(tries):
         try:
@@ -61,7 +66,7 @@ def post_run(url: str, payload: dict, headers: dict | None = None):
         hdrs.update(headers)
     req = urllib.request.Request(url + "/run", data=data, headers=hdrs)
     try:
-        with urllib.request.urlopen(req, timeout=180) as resp:
+        with urllib.request.urlopen(req, timeout=300) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raw = exc.read().decode("utf-8", errors="replace")
@@ -71,20 +76,33 @@ def post_run(url: str, payload: dict, headers: dict | None = None):
             return exc.code, {"raw": raw}
 
 
-def start_server(port: int, extra: dict | None = None) -> subprocess.Popen:
+def ledger() -> list:
+    if not refunds.is_file():
+        return []
+    return [json.loads(line) for line in refunds.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def start_server(extra: dict | None = None):
+    port = free_port()
     env = os.environ.copy()
-    env["DATAFLOW_UI_MODEL"] = "fixture"
+    for name in ("DATAFLOW_UI_MODEL", "DATAFLOW_SKIP_API_KEY", "DATAFLOW_TRUST_ACTOR_HEADER", "DATAFLOW_RATE_LIMIT"):
+        env.pop(name, None)
     env["DATAFLOW_UI_PORT"] = str(port)
-    env["DATAFLOW_API_KEYS"] = "desk-key:reviewer-1,other-key:reviewer-2"
-    env["DATAFLOW_REFUNDS_PATH"] = refunds.name
-    env.pop("DATAFLOW_SKIP_API_KEY", None)
+    env["DATAFLOW_API_KEYS"] = KEYS
+    env["DATAFLOW_CHECKPOINTER"] = "sqlite"
+    env["DATAFLOW_SQLITE_PATH"] = str(work / "checkpoints.sqlite")
+    env["DATAFLOW_REFUNDS_PATH"] = str(refunds)
+    env["DATAFLOW_HTTP_LOG"] = str(work / "http.jsonl")
     if extra:
         env.update(extra)
-    return subprocess.Popen(
+    proc = subprocess.Popen(
         [sys.executable, str(root / "scripts" / "serve_dataflow.py")],
         cwd=str(root),
         env=env,
     )
+    url = "http://127.0.0.1:" + str(port)
+    wait_health(url)
+    return proc, url
 
 
 def stop_server(proc: subprocess.Popen) -> None:
@@ -96,58 +114,62 @@ def stop_server(proc: subprocess.Popen) -> None:
         proc.wait(timeout=5)
 
 
-port = free_port()
-url = "http://127.0.0.1:" + str(port)
-proc = start_server(port)
-ticket = "Please refund order DF-1001. The desk lamp is unused."
-
 # %%
-print("cell", "three_requests")
+print("cell", "who_is_calling")
+proc, url = start_server()
 try:
-    wait_health(url)
-    code, body = post_run(url, {"ticket": ticket})
-    print("no_key_status", code)
-    print("no_key_body", body)
-
-    code, body = post_run(
-        url,
-        {"ticket": ticket},
-        {"x-api-key": "desk-key", "x-actor-id": "stranger"},
-    )
-    print("off_allowlist_status", code)
-    print("off_allowlist_reply", body.get("reply") if isinstance(body, dict) else body)
-    print("off_allowlist_payload", body.get("payload") if isinstance(body, dict) else None)
-
-    code, body = post_run(
-        url,
-        {"ticket": ticket},
-        {"x-api-key": "desk-key", "x-actor-id": "reviewer-1"},
-    )
-    print("reviewer_status", code)
-    print("reviewer_parked", body.get("parked") if isinstance(body, dict) else None)
-    print("reviewer_actor", body.get("actor") if isinstance(body, dict) else None)
-    print("reviewer_payload", body.get("payload") if isinstance(body, dict) else body)
+    code, body = post_run(url, {"ticket": "Where is order DF-1002?"})
+    print("no_key_status", code, body.get("detail"))
+    code, body = post_run(url, {"ticket": "Where is order DF-1002?"}, {"x-api-key": "desk-key"})
+    print("with_key_status", code)
+    print("with_key_actor", body.get("actor"))
+    print("with_key_reply", body.get("reply"))
+    code, body = post_run(url, {"ticket": ticket}, {"x-api-key": "partner-key"})
+    print("partner_as_itself_status", code)
+    print("partner_as_itself_reply", body.get("reply"))
+    print("partner_as_itself_payload", body.get("payload"))
 finally:
     stop_server(proc)
 
 # %%
-print("cell", "break_skip_header")
-time.sleep(0.5)
-port = free_port()
-url = "http://127.0.0.1:" + str(port)
-proc = start_server(port, {"DATAFLOW_SKIP_API_KEY": "1"})
+print("cell", "break_the_door_trusts_the_header")
+proc, url = start_server({"DATAFLOW_TRUST_ACTOR_HEADER": "1"})
+spoof = {"x-api-key": "partner-key", "x-actor-id": "reviewer-1"}
 try:
-    wait_health(url)
-    code, body = post_run(url, {"ticket": "Where is order DF-1002?"})
-    print("stranger_reaches_graph_status", code)
-    print("stranger_thread", body.get("thread_id") if isinstance(body, dict) else None)
-    print("stranger_reply", body.get("reply") if isinstance(body, dict) else body)
+    code, body = post_run(url, {"ticket": ticket}, spoof)
+    print("spoof_park_status", code, "parked", body.get("parked"), "actor", body.get("actor"))
+    code, body = post_run(url, {"thread_id": body.get("thread_id"), "resume": "approve"}, spoof)
+    print("spoof_approve_status", code)
+    print("spoof_approve_reply", body.get("reply"))
+    rows = ledger()
+    print("ledger_last_row", json.dumps(rows[-1]) if rows else None)
+finally:
+    stop_server(proc)
+
+# %%
+print("cell", "fix_the_actor_is_the_keys_owner")
+before = len(ledger())
+proc, url = start_server()
+try:
+    code, body = post_run(url, {"ticket": ticket}, spoof)
+    print("spoof_status", code)
+    print("spoof_detail", body.get("detail"))
+    print("ledger_rows_unchanged", len(ledger()) == before)
+    reviewer = {"x-api-key": "desk-key"}
+    code, body = post_run(url, {"ticket": ticket}, reviewer)
+    print("reviewer_park_status", code, "parked", body.get("parked"), "actor", body.get("actor"))
+    code, body = post_run(url, {"thread_id": body.get("thread_id"), "resume": "approve"}, reviewer)
+    print("reviewer_approve_status", code)
+    print("reviewer_approve_reply", body.get("reply"))
+    rows = ledger()
+    print("ledger_last_row", json.dumps(rows[-1]) if rows else None)
 finally:
     stop_server(proc)
 
 # %% [markdown]
-# restore the committed copy so the repo stays clean; delete this cell to keep yours
+# restore: the lab wrote only to its own temp folder; delete this cell to keep it
 
 # %%
 print("cell", "restore")
+print("temp_folder", work.as_posix())
 print("no committed file mutated")

@@ -21,7 +21,7 @@ If health is 500, do not take tickets. Roll back. See the rollback row in
 POST /run
 
 Header `x-api-key`: the desk key from the environment.
-Header `x-actor-id`: the reviewer when the ticket is a refund.
+Header `x-actor-id`: optional. The actor is the key's owner; a header naming anyone else gets 403. Each reviewer has their own key.
 
 Body:
 
