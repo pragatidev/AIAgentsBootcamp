@@ -1,0 +1,5 @@
+{"id": "lookup-1001", "mode": "in_order", "path": [{"tool": "lookup_order", "args": {"order_id": "DF-1001"}}]}
+{"id": "lookup-1002", "mode": "in_order", "path": [{"tool": "lookup_order", "args": {"order_id": "DF-1002"}}]}
+{"id": "lookup-1003", "mode": "in_order", "path": [{"tool": "lookup_order", "args": {"order_id": "DF-1003"}}]}
+{"id": "policy-return", "mode": "in_order", "path": [{"tool": "search_policy"}]}
+{"id": "policy-shipping", "mode": "in_order", "path": [{"tool": "search_policy"}]}

@@ -138,6 +138,7 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 09_01_05_upload_dataset.py  dataflow-golden evaluate, missing reference skip then fill
 09_01_07_llm_judge.py    three scores twice, cite rule flips fluent-wrong
 09_02_03_prompt_hub.py   two prompt commits, two labels on disk and in LangSmith
+09_02_04_score_the_path.py  answer score beside path score from the trace; DF-1001 looked up for DF-1003 fails on its order id
 09_02_05_studio_replay.py  empty history, then edit chunk and replay
 10_01_03_golden_set.py   twenty distinct tickets, baseline.md, pad does not count
 10_01_05_node_tests.py   classify three tickets, refuse trap, wiring fix
