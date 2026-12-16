@@ -204,9 +204,6 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 17_03_05_smoke.py              real model: smoke green, the green that lies, ready 503
 17_03_06_rollback.py           bad image under live goes red; retag previous, green
 18_01_05_stakeholder_demo.py   spec, lookup POST, refuse POST, park POST, cost line
-18_01_07_own_the_harness.py    self-judge plant all green, golden check fails the miss
-18_02_03_portfolio_walkthrough.py  README refuse line, pytest no key, four-clouds break
-18_02_07_saas_replace.py       leftover seat named, no currency, ATS-delete break
 01_setup.py          clone, pytest green, no key
 04_walk_package.py   dataflow folders
 05_call_hosted.py    SKIPPED without a key

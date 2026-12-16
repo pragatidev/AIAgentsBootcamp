@@ -1,4 +1,4 @@
-"""18.x career and business pages. No currency. No income claim words."""
+"""18.x career pages. No currency. No income claim words."""
 
 from __future__ import annotations
 
@@ -14,9 +14,6 @@ PAGES = [
     "career/pm/cost_model.md",
     "career/pm/demo_script.md",
     "career/qa/test_plan.md",
-    "business/offer.md",
-    "business/price.md",
-    "business/saas_replace.md",
 ]
 
 PLAN_PATHS = [
@@ -44,8 +41,8 @@ def test_every_page_exists():
         assert path.is_file(), rel
 
 
-def test_no_currency_or_banned_word_under_career_or_business():
-    roots = [ROOT / "career", ROOT / "business"]
+def test_no_currency_or_banned_word_under_career():
+    roots = [ROOT / "career"]
     files: list[Path] = []
     for folder in roots:
         assert folder.is_dir(), folder
@@ -146,3 +143,15 @@ def test_the_demo_writes_its_own_cost_report_from_its_request_log(tmp_path):
     minute_five = next(line for line in (ROOT / "career" / "pm" / "demo_script.md").read_text(encoding="utf-8").splitlines()
                        if line.startswith("Minute 5."))
     assert "write_cost_report" in minute_five and "ops/cost_report.md" not in minute_five
+
+
+def test_the_untaught_leftovers_are_gone():
+    # business/ (an offer, a price sheet, a SaaS comparison) and three labs no lecture taught; offer.md stated a
+    # service level no run showed.
+    assert not (ROOT / "business").is_dir() or not any((ROOT / "business").rglob("*.md"))
+    for stem in ("18_01_07_own_the_harness", "18_02_03_portfolio_walkthrough", "18_02_07_saas_replace"):
+        for suffix in (".py", ".ipynb"):
+            assert not (ROOT / "labs" / (stem + suffix)).exists(), stem + suffix
+    assert "business/" not in (ROOT / "README.md").read_text(encoding="utf-8")
+    labs = (ROOT / "labs" / "README.md").read_text(encoding="utf-8")
+    assert "18_01_07" not in labs and "18_02_03" not in labs and "18_02_07" not in labs

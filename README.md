@@ -51,7 +51,6 @@ evals/              one line that points to eval/harness.py
 exercises/          a starter for one coding exercise (an unknown order id)
 solutions/          the solution to that exercise
 prompts/            the DataFlow system prompt
-business/           a DataFlow offer and price, and TalentFlow versus a recruiting ATS
 career/             PM pages (spec, metrics, cost model) and a QA test plan for DataFlow
 docs/               CURRENCY.md: check that a model id is live before you use it
 ops/                tracing/runs/, where the DataFlow service writes its request log
