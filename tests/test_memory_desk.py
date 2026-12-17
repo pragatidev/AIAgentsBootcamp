@@ -4,12 +4,13 @@ A scripted model stands in for the real one: it saves a contact channel when ask
 called, looks an order up when one is named, and otherwise answers from what it was sent. No Ollama.
 """
 
+import json
 import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.store.memory import InMemoryStore
@@ -59,6 +60,29 @@ def test_the_write_lands_in_the_callers_drawer_and_a_new_thread_reads_it():
     model.systems.clear()
     ask(other, "D", "C-2001", "Has my refund gone through?")
     assert "Saved preference" not in model.systems[-1]
+
+
+def test_a_stranger_asking_about_another_customers_order_gets_no_part_of_it():
+    # DF-1001 is C-2001's order. C-2099 asks about it on the memory desk: whose order it may be comes from the
+    # envelope, so the lookup is a typed miss and nothing of C-2001's row reaches the stranger's thread.
+    from dataflow.tools.orders import lookup_order_by_id
+
+    row = lookup_order_by_id("DF-1001")
+    assert row["customer_id"] == "C-2001"
+    model = MemoryCustomer()
+    desk = memdesk.build_memory_desk(model, checkpointer=InMemorySaver(), store=InMemoryStore())
+    out = ask(desk, "S", "C-2099", "Where is order DF-1001?")
+    on_thread = " ".join(str(m.content) for m in out["messages"][1:])
+    for field in ("item", "status", "amount", "customer_id", "days_since_delivery"):
+        assert str(row[field]) not in on_thread, field
+    results = [m for m in out["messages"] if isinstance(m, ToolMessage)]
+    assert [m.name for m in results] == ["lookup_my_order"]
+    assert json.loads(results[0].content) == {"found": False, "order_id": "DF-1001", "reason": "not this customer's order"}
+    assert "call lookup_my_order" in model.systems[-1]
+    # The owner, on the same desk, gets the order.
+    mine = ask(desk, "O", "C-2001", "Where is order DF-1001?")
+    result = next(m for m in mine["messages"] if isinstance(m, ToolMessage))
+    assert json.loads(result.content)["found"] is True and json.loads(result.content)["status"] == row["status"]
 
 
 def test_the_write_rule_refuses_a_channel_off_the_list():

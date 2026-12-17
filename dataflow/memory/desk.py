@@ -3,10 +3,11 @@
 checkpointer= gives it threads (the conversation a customer comes back to); store= gives it what lasts
 across threads (the customer's file). Code decides everything about a memory the model must not:
 the namespace comes from the deployment's tenant and the request envelope's customer, never from
-the model's text; a write goes through one typed tool whose arguments code checks; every memory is a
-record with a value, a source and a date; each kind has a lifetime, and a store that keeps a clock
-gets it too; the profile is read before every model call with expired keys dropped; and a forget
-pages the store until it is empty and deletes the customer's threads, then hands back a receipt.
+the model's text; the order lookup answers only for that customer, by the same envelope; a write
+goes through one typed tool whose arguments code checks; every memory is a record with a value, a
+source and a date; each kind has a lifetime, and a store that keeps a clock gets it too; the
+profile is read before every model call with expired keys dropped; and a forget pages the store
+until it is empty and deletes the customer's threads, then hands back a receipt.
 
 No hand-built graph: the store and checkpointer classes are LangGraph's packages under create_agent.
 """
@@ -21,6 +22,7 @@ from langchain.agents.middleware import ModelRequest, dynamic_prompt
 from langchain.tools import ToolRuntime, tool
 from langgraph.store.base import BaseStore
 
+from dataflow.context.agent import lookup_my_order as scoped_lookup
 from dataflow.envelope import DeskContext
 from dataflow.memory.profile import LIFETIMES, profile_namespace
 
@@ -30,7 +32,7 @@ PAGE = 100
 
 SYSTEM = (
     "You are the DataFlow support desk. Answer in one or two short sentences. "
-    "When the customer names an order id like DF-1001, call lookup_order. "
+    "When the customer names an order id like DF-1001, call lookup_my_order. "
     "When the customer clearly asks to be emailed or called, call save_contact_preference once."
 )
 
@@ -140,6 +142,13 @@ def save_tool_for(tenant: str = TENANT):
 save_contact_preference = save_tool_for(TENANT)
 
 
+@tool
+def lookup_my_order(order_id: str, runtime: ToolRuntime[DeskContext]) -> str:
+    """Look up one of this customer's DataFlow orders by id like DF-1001. Another customer's order is a typed miss."""
+    # Whose order it may be comes from the request envelope, never from an argument the model fills in.
+    return scoped_lookup(order_id, runtime.context.customer_id)
+
+
 def profile_prompt(tenant: str = TENANT, system: str = SYSTEM, seen: list | None = None, reader: Any = None):
     """A dynamic prompt: before each model call, read the caller's profile and put it in the instructions."""
     read = reader or read_memory
@@ -166,17 +175,16 @@ def build_memory_desk(
     seen_prompts: list | None = None,
     reader: Any = None,
 ):
-    """create_agent with the order lookup, the typed write, the profile read before each call, a thread and a store.
+    """create_agent with the caller's order lookup, the typed write, the profile read before each call, a thread and a store.
 
     Invoke it with context=DeskContext(customer_id=..., actor_id=...) and a thread_id in the config.
     seen_prompts, when given, collects the instructions each call was sent. reader replaces read_memory.
     """
     import config
-    from dataflow.tools.orders import lookup_order
 
     return create_agent(
         model=model if model is not None else config.get_chat_model(reasoning=False),
-        tools=tools if tools is not None else [lookup_order, save_tool_for(tenant)],
+        tools=tools if tools is not None else [lookup_my_order, save_tool_for(tenant)],
         middleware=[profile_prompt(tenant, seen=seen_prompts, reader=reader)],
         context_schema=DeskContext,
         checkpointer=checkpointer,

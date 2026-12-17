@@ -37,8 +37,7 @@ from langgraph.store.memory import InMemoryStore
 
 import config
 from dataflow.envelope import DeskContext
-from dataflow.memory.desk import build_memory_desk, remember
-from dataflow.tools.orders import lookup_order
+from dataflow.memory.desk import build_memory_desk, lookup_my_order, remember
 
 # The deployment's tenant: one company's desk. It never comes from a ticket.
 TENANT = "dataflow"
@@ -72,7 +71,7 @@ desk = build_memory_desk(
     checkpointer=saver,
     store=store,
     tenant=TENANT,
-    tools=[lookup_order, save_contact_preference],
+    tools=[lookup_my_order, save_contact_preference],
     seen_prompts=seen,
 )
 print("model", config.chat_model_id(), "tenant", TENANT)
@@ -111,8 +110,8 @@ ask("ticket-A", "C-2001", "What was the first thing I asked you in this conversa
 ask("ticket-B", "C-2001", "Has the refund for DF-1001 gone through?")
 
 # %%
-# Ask 4: another customer on the same desk. (They name no order: lookup_order, the LangChain section's tool,
-# is not scoped to the caller, and the window log lab shows the scoped one.)
+# Ask 4: another customer on the same desk. Their drawer is empty, and the desk's order lookup,
+# lookup_my_order, answers only for the customer the envelope names, as in the window log lab.
 ask("ticket-C", "C-2099", "Has my refund gone through?")
 print("store_c", store.get(memory_ns("C-2099"), "contact_channel"))
 print("threads", sorted({c.config["configurable"]["thread_id"] for c in saver.list(None)}))

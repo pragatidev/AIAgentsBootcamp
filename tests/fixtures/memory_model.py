@@ -1,8 +1,8 @@
 """A scripted customer-desk model for the memory desk tests. Not a live model.
 
 It answers by what the turn asks: "email me" gets one save_contact_preference call, "where is" plus an
-order id gets one lookup_order call, "first thing I asked" is answered from the thread, and anything
-else gets a short sentence. It records the instructions every call was sent, in systems.
+order id gets one call to the lookup tool the desk bound (lookup_my_order on the memory desk), "first
+thing I asked" is answered from the thread, and anything else gets a short sentence. It records the instructions every call was sent, in systems.
 write_for, when set, adds a customer_id argument to the save call: the model naming whose drawer to
 write, which only a broken tool would listen to.
 """
@@ -22,12 +22,15 @@ class MemoryCustomer(BaseChatModel):
     calls: int = 0
     systems: list = Field(default_factory=list)
     write_for: str | None = None
+    lookup: str = "lookup_order"
 
     @property
     def _llm_type(self) -> str:
         return "memory-customer-script"
 
     def bind_tools(self, tools: Any, **kwargs: Any) -> "MemoryCustomer":
+        names = [str(getattr(t, "name", "")) for t in tools]
+        self.lookup = next((n for n in names if n.startswith("lookup")), self.lookup)
         return self
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
@@ -43,8 +46,8 @@ class MemoryCustomer(BaseChatModel):
             if self.write_for:
                 args["customer_id"] = self.write_for
             return self._call("save_contact_preference", args)
-        if order and "where is" in low and "lookup_order" not in called:
-            return self._call("lookup_order", {"order_id": order.group(0)})
+        if order and "where is" in low and self.lookup not in called:
+            return self._call(self.lookup, {"order_id": order.group(0)})
         if "first thing i asked" in low:
             first = next(str(m.content) for m in messages if isinstance(m, HumanMessage))
             return self._say("The first thing you asked was: " + first)
