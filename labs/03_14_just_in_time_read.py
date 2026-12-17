@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.14: add a just-in-time file read.
+"""Lab 5.4, third file: add a just-in-time file read.
 
 What we build: you type read_file, the one tool the desk gets, with a list of the files it may
 open. The map tells the model which file goes with which question. Two tickets, a return and a

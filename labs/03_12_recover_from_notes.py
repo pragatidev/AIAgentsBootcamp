@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.12: recover a fact from notes after compaction.
+"""Lab 5.7, second file: recover a fact from notes after compaction.
 
 What we build: the customer states the 40 dollar rule early in the conversation, the desk has it as
 a note, and then the conversation is folded by a summariser we made forgetful on purpose. Then the
@@ -44,8 +44,8 @@ def forgetful_summariser(_text: str) -> str:
     return "facts: customer asked about a lamp. actions: none. decisions: none. open questions: none."
 
 
-# The note the desk keeps, written here the way lab 5.11's tool writes it. This lab empties the
-# notes file first, so 5.11's notes are gone after it runs.
+# The note the desk keeps, written here the way 03_11's tool writes it. This lab empties the
+# notes file first, so 03_11's notes are gone after it runs.
 NOTES_PATH.write_text("{}", encoding="utf-8")
 write_note("constraint", "Refunds for this account must never exceed 40 dollars.", NOTES_PATH)
 print("notes", json.dumps(load_notes(NOTES_PATH)))

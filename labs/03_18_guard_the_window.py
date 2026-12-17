@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.18: guard the window.
+"""Extra lab, not taught on its own: guard the window. Lab 5.9 teaches its runs 3 and 5.
 
 What we build: a customer desk that decides what may enter the model's view before the call. You
 type guard_read, which takes a file the desk read, drops any line that tries to give the model an
@@ -11,8 +11,8 @@ notes, in one shared file and in one file each.
 What you learn: what must never enter the window, and that each rule is code that runs before the
 call, not a sentence in the prompt. Instructions hidden in retrieved text, other customers' data,
 secrets and personal details are kept out by the guard, the role's file list, a lookup scoped to
-the customer, and a notes file per customer. Section 31 adds the allowlist at the tool port and
-Section 32 the full PII policy; this lab is the part that decides what the model sees.
+the customer, and a notes file per customer. The security section adds the allowlist at the tool
+port and the PII policy, and teaches the box as a label: the line filter here is a guide, never the lock.
 
 What will be true on your screen: run 1 shows the planted line inside the tool message; run 2
 shows it in dropped_lines and not in the window; run 3 shows "not this customer's order" and

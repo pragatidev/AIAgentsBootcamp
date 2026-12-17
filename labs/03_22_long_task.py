@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.22: the long task, with the three controls together.
+"""Lab 5.10: the long task, with the three controls together.
 
 What we build: one customer, C-2001, and one conversation of sixty turns. The rule, refunds never
 above 40 dollars, comes at turn four; then shipping, passwords, invoices and returns; then the

@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.9: compare compacted vs uncompacted token counts.
+"""Lab 5.6, second file: compare compacted vs uncompacted token counts.
 
 What we build: the same fifteen turns, run twice: once with every turn kept, once with the
 compaction step on. You type total_input, which adds up what every call read, including the calls

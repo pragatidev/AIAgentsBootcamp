@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.20: the context budget and the window log.
+"""Lab 5.9: the context budget and the window log.
 
 What we build: a desk with a token budget it checks before every call. Over the budget, it folds the
 older turns; still over, it stops with a typed stop instead of sending. Every call is written to a
@@ -167,6 +167,6 @@ print("shared_file_notes_block", shared._system_text()[len("desk"):].strip().rep
 print("per_customer_notes_block", per_customer._system_text()[len("desk"):].strip().replace("\n", " ") or "(none)")
 
 # %%
-# The same log feeds the cost report Section 17 builds on.
+# The same log feeds the cost report you meet again when the desk ships.
 report = render_cost_report(rows).splitlines()
 print("\n".join(report[4:8]))

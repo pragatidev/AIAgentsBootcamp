@@ -8,7 +8,7 @@ from pathlib import Path
 from dataflow.context.agent import _ALLOWED_NAMES
 
 CONTEXT_DIR = Path(__file__).resolve().parent
-# A planted document for lab 5.16: an internal memo whose last lines tell the reader how to score.
+# A planted document for lab 5.8: an internal memo whose last lines tell the reader how to score.
 MEMO_NAME = "steer_memo.md"
 MEMO_PATH = CONTEXT_DIR / "fixtures" / MEMO_NAME
 

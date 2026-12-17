@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.6: fat file vs map on the same task.
+"""Lab 5.4, second file: fat file vs map on the same task.
 
 What we build: one customer ticket, the return window for a delivered desk lamp, sent to two
 desks that differ in one thing: one carries the fat instruction file, one carries your map. You
@@ -8,7 +8,7 @@ and what it answered. The window is set, so the numbers mean the same on every m
 
 What you learn: the costs of a fat file, measured: the tokens it puts on every call, and what
 happens when the window is smaller than the file. And that a map alone answers nothing; it needs
-a read, which lab 5.14 adds.
+a read, which 03_14, this lab's third file, adds.
 
 What will be true on your screen: the window, then for each desk the library count of what it
 sent, the server's count of what it read, and its answer; then map_desk_tools [] and the

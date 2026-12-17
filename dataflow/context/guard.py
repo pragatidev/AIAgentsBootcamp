@@ -1,7 +1,7 @@
 """What must never enter the window: instruction lines in retrieved text, secrets, other customers' data.
 
-A pattern list only catches shapes it has seen. What holds is the box plus a desk with no write tool;
-Section 31 goes further, with the allowlist at the tool port.
+The pattern list is a guide, never the lock: it catches only shapes it has seen. The security section's box
+is the label, and what holds is a desk with no write tool, with the allowlist at the tool port.
 """
 
 from __future__ import annotations

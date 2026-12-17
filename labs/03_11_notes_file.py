@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.11: write the notes file and the write path.
+"""Lab 5.7, first file: write the notes file and the write path.
 
 What we build: the desk gets a notes file and one tool that writes to it, a key and a one-sentence
 value. You type write_note, the write path the tool runs. Three tickets: who the customer is, a
@@ -46,7 +46,7 @@ def write_note(key: str, value: str, path: Path = NOTES_PATH) -> str:
 
 
 # %%
-# This lab starts from an empty notes file. Lab 5.12 empties it again.
+# This lab starts from an empty notes file. 03_12, this lab's second file, empties it again.
 NOTES_PATH.write_text("{}", encoding="utf-8")
 print("notes_file", repo_path(NOTES_PATH))
 SYSTEM = (

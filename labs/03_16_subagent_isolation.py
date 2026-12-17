@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.16: run a child with a clean context and show the polluted miss.
+"""Lab 5.8: run a child with a clean context and show the polluted miss.
 
 What we build: the model scores documents for one customer question, a customer returning a desk
 lamp. First with every document in one context, then with one clean child per document that sees

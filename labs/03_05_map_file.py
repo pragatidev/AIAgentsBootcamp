@@ -1,11 +1,11 @@
 # %%
-"""Lab 5.5: rewrite a fat instruction file into a map.
+"""Lab 5.4, first file: the map that replaces a fat instruction file, checked.
 
 What we build: the DataFlow desk's fat instruction file pastes six whole documents in front of
-every ticket. You write the short file that replaces it, dataflow/context/MAP.md: a role, a scope,
+every ticket. The short file that replaces it is dataflow/context/MAP.md: a role, a scope,
 the tool rules, the refusal, and one line per document saying when to open it. Then you type
 check_map, which reads your file and names every line that points at something the desk cannot
-open. No model runs here; lab 5.6 sends both files to the model.
+open. No model runs here; 03_06, this lab's second file, sends both files to the model.
 
 What you learn: the always-on file is a table of contents, and every line in it is a promise that
 a read will work. You see the size difference as numbers you produced.

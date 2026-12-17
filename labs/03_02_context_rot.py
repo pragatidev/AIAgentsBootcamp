@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.2: show a run that dies of context rot.
+"""Lab 5.2: watch a long run lose its rule at the window's edge.
 
 What we build: one long conversation with the DataFlow desk. At turn four the customer states a
 hard rule, refunds on this account never go above 40 dollars, then asks twenty-five unrelated
@@ -82,7 +82,7 @@ def run(name: str, window: int | None) -> dict:
 runs = {"A": run("A", None), "B": run("B", WINDOW)}
 
 # %%
-# Lab 5.3 reads this file. Git ignores it.
+# 03_03_measure_tokens.py, this lab's second file, reads this file. Git ignores it.
 payload = {"window": WINDOW, "constraint_turn": rule_turn, "probe_turn": len(turns), "runs": runs}
 ROT_TRACE.write_text(json.dumps(payload, default=str), encoding="utf-8")
 print("trace_saved", repo_path(ROT_TRACE))

@@ -1,6 +1,6 @@
 """Retrieved text enters the window inside a box that names its source and says it is data.
 
-Section 31 builds the boxed retrieval desk on LangChain; this is the plain version for the context desk.
+The security section builds the boxed retrieval desk on LangChain, the box a label, not a filter; this is the plain one.
 """
 
 from __future__ import annotations

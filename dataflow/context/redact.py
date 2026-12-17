@@ -1,6 +1,6 @@
 """Secrets and email addresses are masked before text enters the window.
 
-Section 32 holds the full PII policy on a LangChain agent; this is the two masks the context desk needs.
+The security section holds the full PII policy on a LangChain agent; this is the two masks the context desk needs.
 """
 
 from __future__ import annotations

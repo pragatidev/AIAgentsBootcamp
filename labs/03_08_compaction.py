@@ -1,5 +1,5 @@
 # %%
-"""Lab 5.8: add a compaction step to the agent.
+"""Lab 5.6, first file: add a compaction step to the agent.
 
 What we build: you type compact, the step that folds a long conversation. Once the conversation
 passes a size you set, the older turns are folded into one summary written in a fixed shape, and

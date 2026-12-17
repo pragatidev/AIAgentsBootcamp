@@ -1,4 +1,4 @@
-"""Plain loop for Part 3: read_file, notes, compaction hooks."""
+"""Plain loop for the context engineering labs: read_file, notes, compaction hooks."""
 
 from __future__ import annotations
 
@@ -442,12 +442,12 @@ class ContextAgent:
         self.keep_last = keep_last
         # A summariser returns the summary, or (summary, usage) when it can report its own count.
         self.summariser = summariser or summarise_with_usage
-        # The fold itself. Lab 5.8 passes the one you typed; every other lab uses compact_messages.
+        # The fold itself. Lab 5.6 (03_08) passes the one you typed; every other lab uses compact_messages.
         self.compactor = compactor or compact_messages
-        # The write path and the notes block. Labs 5.11 and 5.12 pass the ones you typed.
+        # The write path and the notes block. Lab 5.7 (03_11, 03_12) passes the ones you typed.
         self.note_writer = note_writer or write_note
         self.notes_block = notes_block or _notes_block
-        # The read tool. Lab 5.14 passes the read_file you typed.
+        # The read tool. Lab 5.4 (03_14) passes the read_file you typed.
         self.reader = reader or (lambda path: read_file(path, allowed=self.allowed, guard=self.guard))
         # The customer this desk serves. With one set, the notes file is that customer's own.
         self.customer_id = customer_id

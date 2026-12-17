@@ -1,17 +1,17 @@
 # %%
-"""Lab 5.3: measure tokens before and after the death.
+"""Lab 5.2, second file: measure the tokens where the run lost its rule.
 
 What we build: you type measure, the four lines that count a message list with a tokenizer on
-your machine. Then we open the trace lab 5.2 saved and count two turns of each run: the turn
+your machine. Then we open the trace 03_02 saved and count two turns of each run: the turn
 where the rule was stated and the probe turn that needed it. Each one is counted twice, by your
 measure and by the number the model server reported.
 
-What you learn: the two counts from Section 2 in a real run. The library count is how you plan;
+What you learn: the two counts from the foundations in a real run. The library count is how you plan;
 the server count is what the model read and what the window holds. When the server's number sits
 at the window while yours is above it, the server cut the start of the conversation.
 
 What will be true on your screen: for run A and run B, the window, both counts at the rule's
-turn and at the probe, and cut_by_server: False for run A, True for run B. If lab 5.2 has not
+turn and at the probe, and cut_by_server: False for run A, True for run B. If 03_02 has not
 run yet, one line telling you to run it first.
 Run python -m pytest tests/test_lab_03_03.py -q to test your measure.
 """
