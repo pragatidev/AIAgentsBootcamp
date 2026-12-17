@@ -63,6 +63,9 @@ def test_the_break_stops_on_call_one(capsys, run, tmp_path):
     out = capsys.readouterr().out.splitlines()
     assert "stop budget" in out and "calls 0" in out
     assert any(line.startswith("stop budget tokens") for line in out)
+    # Zero calls are not a run that stayed under: the screen says no call was made, and no stayed_under line.
+    assert any(line.startswith("no call was made") for line in out)
+    assert not any(line.startswith("stayed_under") for line in out)
 
 
 def test_whose_data_is_in_the_window(capsys, run):

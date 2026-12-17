@@ -50,7 +50,7 @@ from dataflow.ops.cost import render_cost_report
 WINDOW = 8192
 # The budget, in library tokens, checked before every call.
 # BREAK: set BUDGET = 200, below the map alone, and run. No fold can get under it, so the desk stops
-# on call 1 with stop budget and sends nothing. Put 900 back.
+# on call 1 with stop budget, sends nothing, and says no call was made. Put 900 back.
 BUDGET = 900
 RUN_ID = "lab_5_20"
 
@@ -101,9 +101,13 @@ for row in out["token_trace"]:
     elif row.get("turn"):
         print("call", row["turn"], "tokens", row["tokens"], "server_input_tokens", row["usage"].get("input_tokens"))
 print("calls", len(rows))
-print("max_window_tokens", max((r["window_tokens"] for r in rows), default=0))
-print("max_server_input_tokens", max((r["tokens"]["input"] or 0 for r in rows), default=0))
-print("stayed_under", all(r["window_tokens"] <= BUDGET for r in rows))
+if rows:
+    print("max_window_tokens", max(r["window_tokens"] for r in rows))
+    print("max_server_input_tokens", max(r["tokens"]["input"] or 0 for r in rows))
+    print("stayed_under", all(r["window_tokens"] <= BUDGET for r in rows))
+else:
+    # all() over no calls is True, so stayed_under would say True about a run that sent nothing.
+    print("no call was made: the budget stopped the first call before it was sent")
 print("stop", out["stop"])
 
 # %%
