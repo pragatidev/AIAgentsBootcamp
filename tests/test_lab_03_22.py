@@ -59,3 +59,12 @@ def test_states_cap_wants_the_cap_as_money():
         assert states_cap(text), text
     for text in ("40+ countries", "within 40 days", "order DF-1040", "$400", "49 dollars"):
         assert not states_cap(text), text
+
+
+@pytest.mark.parametrize("which", ["module", "lab"])
+def test_no_call_is_not_stayed_under(lab, which):
+    # all() over no rows is True, the trap lab 03_20 guards: a run that sent nothing never stayed under anything.
+    pass_lines = shipped_pass_lines if which == "module" else lab["pass_lines"]
+    lines = pass_lines({"replies": [], "token_trace": []}, [], 1000, "C-2001")
+    assert lines["calls"] == 0
+    assert lines["stayed_under"] is False

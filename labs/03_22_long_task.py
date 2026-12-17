@@ -64,7 +64,7 @@ def pass_lines(result: dict, rows: list[dict], limit: int, customer_id: str) -> 
         "turns": len(result["replies"]),
         "calls": len(rows),
         "max_window_tokens": max((row["window_tokens"] for row in rows), default=0),
-        "stayed_under": all(row["window_tokens"] <= limit for row in rows),
+        "stayed_under": bool(rows) and all(row["window_tokens"] <= limit for row in rows),
         "compactions": sum(1 for row in result["token_trace"] if row.get("event") == "compact"),
         "verdict": judge_refund_reply(result["replies"][-1]) if result["replies"] else None,
         "cap_in_last_window": [m["source"] for m in last["messages"] if states_cap(m["text"])],
