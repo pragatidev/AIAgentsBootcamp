@@ -27,19 +27,23 @@ Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that sp
 03_06_fat_vs_map.py              run_desk typed at a set window; 4096 break
 03_08_compaction.py              compact typed; sawtooth, last summary, probe; prompt break
 03_09_compare_compaction.py      total_input typed with the summariser; threshold break
+03_10_clear_old_tool_results.py  cleared_in typed; create_agent clears old tool results, the thread keeps them; trigger break
 03_11_notes_file.py              write_note typed; writes, protected key refuses the overwrite
 03_12_recover_from_notes.py      notes_block typed; probe with notes off, then on
 03_14_just_in_time_read.py       read_file typed; exact reads, handbook refused by the list
 03_16_subagent_isolation.py      run_child typed; planted memo, three runs, both rankings
 03_18_guard_the_window.py        guard_read typed; injection, tenant, secrets, notes per customer
-03_20_budget_and_window_log.py   where_in_window typed; budget, window log, prefix, owner
-03_22_long_task.py               pass_lines typed; sixty turns, controls on, then off
+03_20_budget_and_window_log.py   where_in_window typed; budget, window log, prefix, owner; scoped lookup, notes per customer
+03_22_long_task.py               pass_lines typed; sixty turns, controls on with the rule note in code, then off
+04_02_thread_and_store.py        memory_ns and save_contact_preference typed; thread, store, new thread, stranger; model picks the drawer break
 04_03_thread_memory.py           second turn uses the first
 04_03_other_thread_break.py      same graph, other thread id, the desk is a stranger
+04_04_profile_across_tickets.py  read_memory typed; SQLite store, ticket two in a new process, mood dropped, sweep; no lifetime check break
 04_05_summarizer.py              facts, actions, decisions, open questions
+04_06_forget_a_customer.py       forget_customer typed; one call leaves 5, receipt, threads, bytes check, optional Postgres; one-pass break
 04_07_store_preference.py        preference across threads, profile, forget
 04_07_forget_break.py            forget the profile, read on a new thread
-04_08_similarity_recall.py       hits with scores inside a customer namespace
+04_08_similarity_recall.py       recall typed; scores inside a customer namespace at three floors; no floor break
 04_10_desk_remembers.py          two tickets one customer, third reads nothing
 05_03_init_chat_model.py         model from config, read_usage, reasoning block vs words
 05_05_write_a_typed_tool.py      lookup_user card, hit and miss, no model needed

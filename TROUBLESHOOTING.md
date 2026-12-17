@@ -1704,3 +1704,49 @@ tickets[:CAP]` in `fan` in `labs/06_12_06_nightly_triage.py`.
 
 Fix **(tested)**: send at most the cap, `for row in tickets[:CAP]`. As the lab ships, the same big day reads `fan sends
 20 | marked skipped 5`.
+
+## The context and memory labs (Sections 5 and 6)
+
+### A new context or memory lab ends on `httpx.ConnectError` (labs 5.6, 6.2, 6.4, 6.5)
+
+```
+httpx.ConnectError: [WinError 10061] No connection could be made because the target machine actively refused it
+During task with name 'model' and id '...'
+```
+
+What it means: the lab's create_agent desk could not reach your local model, so it stopped at its first model call.
+Caused on the test machine on 2026-12-17 with `OLLAMA_BASE_URL` pointed at a port where nothing runs, in about five
+seconds each: `labs/03_10_clear_old_tool_results.py` prints its model, trigger and price and `run plain` first;
+`labs/04_02_thread_and_store.py` prints its model and tenant; `labs/04_04_profile_across_tickets.py` and
+`labs/04_06_forget_a_customer.py` print their model and the two database files in a temp folder.
+
+Fix **(tested)**: start Ollama (`ollama serve`, or open the Ollama app), check `ollama list` shows `qwen3:8b`, and run
+the lab again. If you set `OLLAMA_BASE_URL` in `.env`, it must point at the port Ollama listens on (11434 by default).
+
+### The recall lab ends on `ConnectionError: Failed to connect to Ollama` (lab 6.6)
+
+```
+ConnectionError: Failed to connect to Ollama. Please check that Ollama is downloaded, running and accessible. https://ollama.com/download
+```
+
+What it means: `labs/04_08_similarity_recall.py` prints `embed_model nomic-embed-text` and `embed_dims 768`, then
+stops on its first note, because filing a note asks the local embedder for its meaning scores. Caused on the test
+machine on 2026-12-17 the same way, with `OLLAMA_BASE_URL` pointed at a port where nothing runs.
+
+Fix **(tested)**: start Ollama and pull the embedder once, `ollama pull nomic-embed-text`, then run the lab again.
+
+### The forget lab says `postgres skipped` (lab 6.5)
+
+```
+postgres skipped: OperationalError connection failed: connection to server at "127.0.0.1", port 55499 failed: Connection refused (0x0000274D/10061)
+```
+
+What it means: nothing is wrong with the lab. Its last cell is optional: it runs the same forget on Postgres only when
+`DATAFLOW_PG_URL` is set and a Postgres answers there. With the variable unset it prints `postgres skipped:
+DATAFLOW_PG_URL is not set`; with it set and no Postgres running it prints the line above. Caused on the test machine on
+2026-12-17 with `DATAFLOW_PG_URL` pointed at a port where nothing runs; everything above that cell had already run.
+
+Fix **(tested)**: to run the cell, start Postgres in Docker, for example `docker run -d --name lab-pg -e
+POSTGRES_USER=lab -e POSTGRES_PASSWORD=lab -e POSTGRES_DB=memory -p 127.0.0.1:55434:5432 postgres:16`, set
+`DATAFLOW_PG_URL=postgresql://lab:lab@127.0.0.1:55434/memory` and run the lab again; remove the container afterwards
+with `docker rm -f lab-pg`. To skip it, leave the variable unset.
