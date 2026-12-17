@@ -1,8 +1,8 @@
 # %% [markdown]
 # Break for the thread memory lab: the same graph and checkpointer, a different thread id.
 #
-# The first invoke tells the desk a name and an order on thread memory-lab.
-# The second invoke asks for them on thread memory-lab-other. The desk is a
+# The first invoke tells the desk a name and an order on thread lab-5-3.
+# The second invoke asks for them on thread lab-5-3-other. The desk is a
 # stranger there: human_count is 1 and knows_priya is False. That is the
 # design, not a bug: a thread is one conversation.
 
@@ -49,13 +49,13 @@ g = b.compile(checkpointer=InMemorySaver())
 # %%
 g.invoke(
     {"messages": [HumanMessage(content="My name is Priya. This is about order DF-1001.")]},
-    {"configurable": {"thread_id": "memory-lab"}},
+    {"configurable": {"thread_id": "lab-5-3"}},
 )
 out = g.invoke(
     {"messages": [HumanMessage(content="What is my name, and which order were we talking about?")]},
-    {"configurable": {"thread_id": "memory-lab-other"}},
+    {"configurable": {"thread_id": "lab-5-3-other"}},
 )
-print("thread", "memory-lab-other")
+print("thread", "lab-5-3-other")
 print("reply", out["messages"][-1].content)
 print("human_count", sum(1 for m in out["messages"] if m.type == "human"))
 print("knows_priya", "Priya" in out["messages"][-1].content)

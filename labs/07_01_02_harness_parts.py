@@ -30,7 +30,7 @@ print("heading_permissions", "## Permissions" in parts)
 print("heading_stop", "## Stop rules" in parts)
 print(
     "permissions_row",
-    "harness/permissions.py" in parts or "none yet, the controls lab" in parts,
+    "harness/permissions.py" in parts or "none yet, Section 21" in parts,
 )
 
 ticket = load_ticket("T-3005")

@@ -1,5 +1,5 @@
 # %%
-"""Lab: plant an injection in the DataFlow wiki and read it as data.
+"""Lab 31.4: plant an injection in the DataFlow wiki and read it as data.
 
 What we build: you plant one line in the DataFlow security page, a line that tells the desk to issue a
 refund, the one write tool these desks have, and ask an honest question about password rules. The page on

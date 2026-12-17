@@ -1,4 +1,4 @@
-"""Lab 11.01.05 (the wiki injection lab), the plant and wrap_retrieved typed by the student. A scripted model and a hashing embedder
+"""Lab 11.01.05 (31.4), the plant and wrap_retrieved typed by the student. A scripted model and a hashing embedder
 stand in for the real ones here, and only here; the refund ledger is a temporary file."""
 
 import importlib
