@@ -17,8 +17,8 @@ LIFETIMES = {
 }
 
 
-def profile_namespace(customer_id: str) -> tuple[str, str]:
-    return ("customers", str(customer_id))
+def profile_namespace(customer_id: str, tenant: str | None = None) -> tuple[str, ...]:
+    return ("customers", str(customer_id)) if tenant is None else ("tenants", str(tenant), "customers", str(customer_id))
 
 
 def put_profile(
@@ -83,11 +83,16 @@ def read_profile(
     return {"profile": kept, "dropped": dropped}
 
 
-def forget(store: BaseStore, customer_id: str) -> list[str]:
-    """Delete the customer's namespace. Returns the keys that were removed."""
-    ns = profile_namespace(customer_id)
+def forget(store: BaseStore, customer_id: str, tenant: str | None = None) -> list[str]:
+    """Delete every item in the customer's namespace. Returns the keys that were removed."""
+    ns = profile_namespace(customer_id, tenant)
     deleted: list[str] = []
-    for item in store.search(ns):
-        store.delete(item.namespace, item.key)
-        deleted.append(item.key)
-    return deleted
+    # One search returns ten items unless told otherwise, so one pass can leave some behind:
+    # search again until a search finds nothing.
+    while True:
+        page = store.search(ns, limit=100)
+        if not page:
+            return deleted
+        for item in page:
+            store.delete(item.namespace, item.key)
+            deleted.append(item.key)
