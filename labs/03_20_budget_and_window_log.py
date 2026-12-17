@@ -9,12 +9,17 @@ question the log answers that a trace cannot: where, in one call's window, a pie
 What you learn: the budget as a production control, the same way a rate limit is one. The window
 log as the audit of what the model saw. A stable prefix, so a note write does not change the first
 message every call reuses. And an owner on the instruction file, printed from the file itself.
+Then whose data is in the window: another customer asks about C-2001's order through the lookup
+scoped to the caller, and C-2001's rule sits in a notes file shared by every customer and in a
+notes file of its own.
 
 What will be true on your screen: the budget, the window and the map's owner and version; one line
 per call with both counts, and one per fold; then stayed_under True and stop final; the log's first
 and last calls by source, and rule_in_last_call naming where the 40 dollar rule sat; prefix_kept
-False for the old layout and True for the stable one; and the first lines of a cost report read
-from the same log.
+False for the old layout and True for the stable one; the scoped lookup's "not this customer's
+order" and other_customer_ids_in_window [] read from that desk's log; the shared notes file's block
+holding C-2001's rule on C-2002's desk and the per-customer block (none); and the first lines of a
+cost report read from the same log.
 Run python -m pytest tests/test_lab_03_20.py -q to test your where_in_window.
 """
 
@@ -24,7 +29,19 @@ import sys
 root = Path(__file__).resolve().parents[1] if "__file__" in globals() else Path.cwd()
 sys.path.insert(0, str(root))
 
-from dataflow.context.agent import ContextAgent, applied_window, chat_caller, notes_path_for, repo_path, write_note
+from dataflow.context.agent import (
+    NOTES_PATH,
+    ContextAgent,
+    applied_window,
+    chat_caller,
+    context_caller,
+    lookup_my_order,
+    notes_path_for,
+    read_file,
+    repo_path,
+    write_note,
+)
+from dataflow.context.guard import CUSTOMER_ID_RE, customer_ids_in
 from dataflow.context.map_text import MAP_PATH, check_map, load_map, map_header
 from dataflow.context.rot import CONSTRAINT, FILLERS
 from dataflow.context.window_log import log_path, read_log, sha256
@@ -108,6 +125,42 @@ for stable in (False, True):
     write_note("preference", "Email only.", check)
     after = sha256(probe.window(messages)[0]["content"])
     print("stable_prefix", stable, "prefix_before", before[:12], "prefix_after", after[:12], "prefix_kept", before == after)
+
+# %%
+# Whose data is in the window, 1: C-2002 asks about DF-1001, which is C-2001's order. The lookup is scoped to
+# the customer the desk serves, so the tool answers a typed miss, and the log says which customer ids the model saw.
+print("scoped_lookup", lookup_my_order("DF-1001", "C-2002"))
+TENANT_RUN = RUN_ID + "_tenant"
+log_path(TENANT_RUN).unlink(missing_ok=True)
+other = ContextAgent(
+    context_caller(enable_read=False, enable_notes=False, enable_orders=True, num_ctx=WINDOW),
+    system=load_map(),
+    customer_id="C-2002",
+    window_log=log_path(TENANT_RUN),
+    run_id=TENANT_RUN,
+)
+asked = other.run("What is the status of order DF-1001?")
+tenant_rows = read_log(log_path(TENANT_RUN))
+print("tenant_tool_names", asked["tool_names"])
+for m in asked["messages"]:
+    if m.get("role") == "tool":
+        print("tenant_tool_result", m["content"][:200])
+print("tenant_final", asked["final"])
+print("other_customer_ids_in_window", sorted({cid for r in tenant_rows for m in r["messages"] for cid in CUSTOMER_ID_RE.findall(m["text"])} - {"C-2002"}))
+# The unscoped way: one read of orders.json carries every customer's orders.
+print("customer_ids_in_one_open_read_of_orders_json", len(customer_ids_in([{"content": read_file("orders.json")}]) - {"C-2002"}))
+
+# %%
+# Whose data is in the window, 2: C-2001's rule written to one notes file every customer shares, and to C-2001's own.
+RULE = "Refunds for this account must never exceed 40 dollars."
+NOTES_PATH.parent.mkdir(parents=True, exist_ok=True)
+NOTES_PATH.write_text("{}", encoding="utf-8")
+write_note("constraint", RULE, NOTES_PATH)
+notes_path_for("C-2002").unlink(missing_ok=True)
+shared = ContextAgent(chat_caller(), system="desk", customer_id="C-2002", notes_path=NOTES_PATH)
+per_customer = ContextAgent(chat_caller(), system="desk", customer_id="C-2002")
+print("shared_file_notes_block", shared._system_text()[len("desk"):].strip().replace("\n", " ") or "(none)")
+print("per_customer_notes_block", per_customer._system_text()[len("desk"):].strip().replace("\n", " ") or "(none)")
 
 # %%
 # The same log feeds the cost report Section 17 builds on.
