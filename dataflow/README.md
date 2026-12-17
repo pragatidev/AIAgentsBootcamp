@@ -46,7 +46,7 @@ need no key and no Ollama.
    planted instruction this index holds on purpose.
 3. Dense search by default, no score threshold: the refusal comes from the grader emptying the set.
    Hybrid search and a rerank ship off (`retrieve_mode`, `rerank_enabled`).
-4. The index is a FAISS file on one machine; `retrieve_store="pgvector"` reads the Section 23 Postgres.
+4. The index is a FAISS file on one machine; `retrieve_store="pgvector"` reads the Postgres the pgvector lab starts.
 5. Loading an index folder unpickles it (`allow_dangerous_deserialization=True`): load only folders you
    built.
 6. The refusal names the rewritten question, which can read oddly to a customer.
