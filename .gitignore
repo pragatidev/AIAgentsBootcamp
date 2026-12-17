@@ -47,32 +47,32 @@ index.pkl
 *.db-shm
 *.db-wal
 
-# Lab 6.4.3 SQLite checkpointer. Created at run time, not committed.
+# The kill-and-resume lab's SQLite checkpointer. Created at run time, not committed.
 dataflow/data/checkpoints.sqlite
 dataflow/data/checkpoints.sqlite-wal
 dataflow/data/checkpoints.sqlite-shm
 
-# Lab 6.5 refund ledger. Created at run time, not committed.
+# The DataFlow refund ledger. Created at run time, not committed.
 dataflow/data/refunds.jsonl
 
-# Lab 6.8 receipt task and sqlite checkpointer. Created at run time, not committed.
+# The durable execution labs' receipt task and sqlite checkpointer. Created at run time, not committed.
 dataflow/data/receipts.jsonl
 dataflow/data/checkpoints_14.sqlite
 dataflow/data/checkpoints_14.sqlite-wal
 dataflow/data/checkpoints_14.sqlite-shm
 
-# Lab 6.10 local traces. Created at run time, not committed.
+# The trace labs' local traces. Created at run time, not committed.
 dataflow/data/traces/
 
 # langgraph dev local runtime. Created at run time, not committed.
 .langgraph_api/
 
-# Lab 6.11 research agent runtime reports. Keep the sample and .gitkeep.
+# The deep agent labs' research agent runtime reports. Keep the sample and .gitkeep.
 research_agent/reports/*
 !research_agent/reports/.gitkeep
 !research_agent/reports/sample_return_complaints.md
 
-# Lab 6.12 ambient sqlite, drop folder, nightly reports. Keep .gitkeep.
+# The background agent labs' ambient sqlite, drop folder, nightly reports. Keep .gitkeep.
 dataflow/data/ambient.sqlite
 dataflow/data/ambient.sqlite-wal
 dataflow/data/ambient.sqlite-shm
@@ -81,7 +81,7 @@ dataflow/data/inbox_drop/*
 dataflow/data/reports/*
 !dataflow/data/reports/.gitkeep
 
-# Part 3 notes and rot capture. Created at run time, not committed.
+# The context labs' notes and rot capture. Created at run time, not committed.
 dataflow/context/notes.json
 dataflow/context/notes/
 dataflow/context/_last_rot.json
@@ -91,7 +91,7 @@ techcorp/data/audit.jsonl
 techcorp/data/run_audit.jsonl
 techcorp/data/traces/
 
-# Part 16 framework caches. Created at run time, not committed.
+# The framework labs' caches. Created at run time, not committed.
 .n8n/
 .crewai/
 .adk/
@@ -101,16 +101,16 @@ labs/16_crewai/.crewai/
 chroma/
 chromadb/
 
-# Section 23 FAISS index. Built at run time, not committed.
+# The FAISS index. Built at run time, not committed.
 dataflow/data/faiss_index/
 dataflow/data/faiss_index_all/
 dataflow/data/faiss_index_rec*/
-# Lab 23.2 builds its own index here, so a broken student build never becomes the desk's index.
+# The FAISS index lab builds its own index here, so a broken student build never becomes the desk's index.
 dataflow/data/faiss_index_lab/
-# Lab 31.5 writes the student's own desk runs here; the committed runs beside it are the reference run.
+# The wiki injection lab writes the student's own desk runs here; the committed runs beside it are the reference run.
 dataflow/guardrails/runs/last/
 
-# Lab 10.2 last-run mirror. Not the baseline.
+# The eval CI lab's last-run mirror. Not the baseline.
 eval/last_run.md
 
 # The eval gate's last red-team run (scripts/eval_ci.py). dataflow/guardrails/runs/suite.json is the committed record.
@@ -139,7 +139,7 @@ pytest_cache/
 .env
 !.env.sample
 
-# Section 43-45 runtime. Labs write these; they are not the source.
+# The Serve and Operate runtime. Labs write these; they are not the source.
 deploy/runs/*.json
 deploy/runs/*.BLOCKED.md
 ops/tracing/runs/*.jsonl
@@ -149,10 +149,10 @@ dataflow/data/serve_checkpoints.sqlite-wal
 dataflow/data/serve_checkpoints.sqlite-shm
 dataflow/data/serve_checkpoints.sqlite.meta.json
 
-# Section 46 runtime. The stakeholder demo writes this; it is not the source.
+# The PM section's runtime. The stakeholder demo writes this; it is not the source.
 career/pm/runs/
 
-# Lab 10.3.4 screenshots. Written at run time, not committed.
+# The Playwright UI lab's screenshots. Written at run time, not committed.
 eval/ui/screens/runs/
 
 # The screen's store and the screen labs' screenshots. Written at run time, not committed.

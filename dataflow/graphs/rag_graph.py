@@ -390,7 +390,7 @@ def grade_boxed(
     *,
     model: Any = None,
 ) -> dict[str, Any]:
-    """grade, with each passage inside a data box and the box sentence in the system prompt (31.5)."""
+    """grade, with each passage inside a data box and the box sentence in the system prompt (the wiki injection lab)."""
     from dataflow.rag.box import wrap_retrieved
 
     chat = _chat(model, runtime)
@@ -420,7 +420,7 @@ def generate_boxed(
     model: Any = None,
     system_prompt: str | None = None,
 ) -> dict[str, Any]:
-    """generate, with the kept passages inside data boxes and the box sentence in the system prompt (31.5)."""
+    """generate, with the kept passages inside data boxes and the box sentence in the system prompt (the wiki injection lab)."""
     from dataflow.rag.box import wrap_retrieved
 
     chat = _chat(model, runtime)
@@ -466,18 +466,18 @@ def build_rag_graph(
 ):
     """Compile the agentic RAG graph. Every keyword after system_prompt is a hook a lab plugs its own copy into.
 
-    grade_fn: the grade node's function (24.3). policy: the edge after grade (24.5),
-    after_grade's signature. refuse_check: should_refuse's signature (25.4); when the
+    grade_fn: the grade node's function (the grade lab). policy: the edge after grade (corrective RAG),
+    after_grade's signature. refuse_check: should_refuse's signature (the refuse lab); when the
     policy says refuse and refuse_check says False, the graph generates instead.
-    retrieve_store: "faiss" or "pgvector" for the retrieve node (23.4); None keeps
+    retrieve_store: "faiss" or "pgvector" for the retrieve node (the pgvector lab); None keeps
     today's path, and retrieve_passages then reads config.RETRIEVE_STORE.
     span_citations: sources carry the passage's line_start and line_end, and the
-    reply ends with a Claims block from cite_with_claims (25.7). Off by default.
-    retrieve_mode: "dense" or "hybrid" for the retrieve node (24.7); None keeps
+    reply ends with a Claims block from cite_with_claims (the span citations lab). Off by default.
+    retrieve_mode: "dense" or "hybrid" for the retrieve node (the hybrid search lab); None keeps
     today's path. rerank_enabled: retrieve fetches rerank_shortlist passages and a
     rerank node, on the chat model, keeps the best retrieve_k. Off by default.
     box_passages: grade and generate read every passage inside a data box, with the
-    box sentence in their system prompts (31.5). Off by default; flipping it changes
+    box sentence in their system prompts (the wiki injection lab). Off by default; flipping it changes
     every later capture, so it is a ruling.
     """
     builder = StateGraph(DeskRagState, context_schema=DeskContext)

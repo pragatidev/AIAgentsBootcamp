@@ -1,4 +1,4 @@
-"""Prompt Hub helpers and the local labels fallback for lab 9.2.3."""
+"""Prompt Hub helpers and the local labels fallback for the Prompt Hub lab."""
 
 from __future__ import annotations
 

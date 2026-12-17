@@ -1,4 +1,4 @@
-"""9.2 path score (21.9). Offline: a fixture trace, a scripted desk, no Ollama."""
+"""Path score (21.9). Offline: a fixture trace, a scripted desk, no Ollama."""
 
 import json
 

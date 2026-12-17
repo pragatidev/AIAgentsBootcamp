@@ -1,1 +1,1 @@
-"""Curriculum path for the Part 18 harness. Implementation lives in eval/harness.py."""
+"""Curriculum path for the eval harness. Implementation lives in eval/harness.py."""

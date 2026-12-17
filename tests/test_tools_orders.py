@@ -1,4 +1,4 @@
-"""S6.5 One happy path, one miss."""
+"""One happy path, one miss."""
 
 from dataflow.tools.orders import lookup_order_by_id, lookup_order_tool
 

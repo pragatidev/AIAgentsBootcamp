@@ -9,7 +9,7 @@ question runs with grading off, so you can read what the grader costs.
 What you learn: a retrieve is a span like any other, with the passages it returned and how long it took,
 and the cost of a question is its model calls times their tokens. Grading reads every passage with the
 model, so it is most of the calls. The local model has no per-token price; a cost appears only when you
-set your provider's prices. Section 26 opens the full trace in LangSmith; Section 45 owns the cost report.
+set your provider's prices. The LangSmith section opens the full trace; the Operate section owns the cost report.
 
 What will be true on your screen: the trace's retrieve span with its time and the sources it returned, one
 line per model call with its tokens, your totals beside a meter that counted the calls itself

@@ -1,4 +1,4 @@
-"""13.1.3 FastMCP server. Pytest stays green with no live model."""
+"""FastMCP server. Pytest stays green with no live model."""
 
 from dataflow.mcp.server import (
     call_tool,

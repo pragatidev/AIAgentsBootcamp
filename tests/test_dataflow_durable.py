@@ -1,4 +1,4 @@
-"""6.8 DataFlow retries, cache, defer, and the receipt task. No live model."""
+"""DataFlow retries, cache, defer, and the receipt task. No live model."""
 
 from __future__ import annotations
 

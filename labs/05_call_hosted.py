@@ -1,5 +1,5 @@
 # %%
-"""S5.2 Hosted ping. Skip without a key. Never invent tokens."""
+"""Hosted ping. Skip without a key. Never invent tokens."""
 
 from pathlib import Path
 import sys

@@ -1,4 +1,4 @@
-"""6.7 TalentFlow map-reduce. Pytest stays green with no live model."""
+"""TalentFlow map-reduce. Pytest stays green with no live model."""
 
 from langgraph.types import Send
 

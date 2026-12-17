@@ -1,5 +1,5 @@
 # %%
-"""S15.2 Bad JSON retries once, then fail closed."""
+"""Bad JSON retries once, then fail closed."""
 
 from pathlib import Path
 import sys

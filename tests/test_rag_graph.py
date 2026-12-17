@@ -1,4 +1,4 @@
-"""8.3 agentic RAG graph and corrective policy. Fixture models only."""
+"""Agentic RAG graph and corrective policy. Fixture models only."""
 
 import pytest
 

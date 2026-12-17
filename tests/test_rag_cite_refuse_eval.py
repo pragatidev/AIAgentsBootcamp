@@ -1,4 +1,4 @@
-"""8.4 citations, refuse, evals. Fixture models only."""
+"""Citations, refuse, evals. Fixture models only."""
 
 import inspect
 

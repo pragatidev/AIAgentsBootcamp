@@ -1,5 +1,5 @@
 # %% [markdown]
-# Break for lab 5.7: forget the profile, then read on a new thread.
+# Break for the store preference lab: forget the profile, then read on a new thread.
 #
 # Thread x stores the customer's preference. forget() deletes the namespace
 # and returns the keys it removed. Thread y then asks about an order and the

@@ -1,5 +1,5 @@
 # %%
-"""S8.4 Invoke the three-node graph. No model."""
+"""Invoke the three-node graph. No model."""
 
 from pathlib import Path
 import sys

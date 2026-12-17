@@ -1,5 +1,5 @@
 # %%
-"""S8.3 Draw the three-node line. No model. Compile is required."""
+"""Draw the three-node line. No model. Compile is required."""
 
 from pathlib import Path
 import sys

@@ -1,5 +1,5 @@
 # %%
-"""S8. Official hello graph. No model. Compile is required."""
+"""Official hello graph. No model. Compile is required."""
 
 from pathlib import Path
 import sys

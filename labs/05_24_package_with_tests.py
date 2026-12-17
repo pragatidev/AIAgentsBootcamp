@@ -1,7 +1,7 @@
 # %%
 """Lab 4.24: move answer_ticket into the TechCorp package and guard it with tests.
 
-What we build: the desk has lived in techcorp/agent/desk.py since lab 12, but no single function exists
+What we build: the desk has lived in techcorp/agent/desk.py since the build-the-desk lab, but no single function exists
 that a service could call. You write that function, answer_ticket, the package keeps one copy of the
 helper that reads the reply, and a test keeps the package honest. Then you break the package's main rule
 on purpose and watch that test catch it.

@@ -1,4 +1,4 @@
-"""6.5 DataFlow interrupt. Pytest stays green with no live model."""
+"""DataFlow interrupt. Pytest stays green with no live model."""
 
 from dataflow.graphs.v4_hitl import build_v4_hitl, resume_with
 from dataflow.tools import refund as refund_mod

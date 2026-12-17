@@ -1,7 +1,7 @@
 """A small create_agent coding desk. Permissions live in a dict, not a prompt.
 
 The planted variant drops the shell permission line so the check falls
-through to allow. Lab 15.2.2 shows that miss, then the typed denial.
+through to allow. labs/15_02_02_read_harness.py shows that miss, then the typed denial.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def check_permission(
     if spec is None:
         if fall_through:
             # PLANTED: a missing permission line still runs the tool.
-            # Lab 15.2.2 break. The committed table includes shell.
+            # The read-harness lab's break. The committed table includes shell.
             return None
         return {
             "denied": True,
@@ -229,7 +229,7 @@ def make_tools(
 
 
 def planted_shell_table() -> dict[str, dict[str, Any]]:
-    """PLANTED: shell permission line missing. Lab 15.2.2 break."""
+    """PLANTED: shell permission line missing. The read-harness lab's break."""
     return {k: v for k, v in PERMISSIONS.items() if k != "shell"}
 
 

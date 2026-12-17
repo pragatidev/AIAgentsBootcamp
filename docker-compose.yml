@@ -1,5 +1,5 @@
-# Postgres with pgvector for Section 23. The dataflow service is the
-# Section 43 ship stub. Clone and pytest do not start Docker.
+# Postgres with pgvector for the pgvector lab. The dataflow service is the
+# Serve section's ship stub. Clone and pytest do not start Docker.
 
 services:
   postgres:

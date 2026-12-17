@@ -1,4 +1,4 @@
-"""7.3 refund write permissions. Pytest stays green with no live model."""
+"""Refund write permissions. Pytest stays green with no live model."""
 
 from dataflow.agent.harness_loop import run_desk
 from dataflow.tools import refund as refund_mod

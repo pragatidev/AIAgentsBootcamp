@@ -74,7 +74,7 @@ refresh("refresh_nothing_changed")
 
 # %%
 # One edit to the copy's shipping page: this lab's own sentence, in its own temporary folder.
-NEW_SENTENCE = "Lab 23.8 edit: express shipping arrives in two business days inside the country."
+NEW_SENTENCE = "Re-index edit: express shipping arrives in two business days inside the country."
 page = wiki / "shipping.md"
 page.write_text(page.read_text(encoding="utf-8").rstrip("\n") + "\n\n" + NEW_SENTENCE + "\n", encoding="utf-8")
 print("edited", page.name)

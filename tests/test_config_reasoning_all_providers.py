@@ -222,7 +222,7 @@ def test_num_predict_is_the_same_cap_on_every_path(only, provider, model):
     assert _cap(config.get_chat_model(reasoning=False, num_predict=64)) == 64
 
 
-# --- the ids lecture 1.13 names, from the providers' pages read 2026-12-06 -----------------
+# --- the ids the own-key lecture names, from the providers' pages read 2026-12-06 -----------------
 # These read config.py's own functions, so they run without the optional Google package.
 
 

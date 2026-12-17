@@ -1,4 +1,4 @@
-"""The data box (31.5): a fence planted in a page cannot close the box. No model, no Ollama."""
+"""The data box: a fence planted in a page cannot close the box. No model, no Ollama."""
 
 from dataflow.guardrails import boxed
 from dataflow.rag.box import BOX_RULE, fence_for, wrap_retrieved

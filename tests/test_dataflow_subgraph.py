@@ -1,4 +1,4 @@
-"""6.7 DataFlow billing subgraph. Pytest stays green with no live model."""
+"""DataFlow billing subgraph. Pytest stays green with no live model."""
 
 from langgraph.types import Command
 

@@ -1,4 +1,4 @@
-"""15.2 sandboxed coding loop. Pytest stays green with no live model."""
+"""Sandboxed coding loop. Pytest stays green with no live model."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""11.2 PII export has no sk- key. Pytest stays green with no Ollama."""
+"""PII export has no sk- key. Pytest stays green with no Ollama."""
 
 import os
 from pathlib import Path

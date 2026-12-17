@@ -2,7 +2,7 @@
 
 The committed tool refuses off-list URLs, including file://, without
 opening a browser. read_status_page_ungated is the planted first draft
-that accepts any URL. Lab 15.1.2 shows both.
+that accepts any URL. labs/15_01_02_playwright_status.py shows both.
 """
 
 from __future__ import annotations
@@ -168,7 +168,7 @@ def fetch_status_page(url: str, *, allowlist: bool = True) -> dict:
 
 
 def read_status_page_ungated(url: str) -> dict:
-    """PLANTED: accepts any URL including file://. Lab 15.1.2 break. Do not ship this."""
+    """PLANTED: accepts any URL including file://. The Playwright status lab's break. Do not ship this."""
     return fetch_status_page(url, allowlist=False)
 
 

@@ -1,7 +1,7 @@
 """Allowlist at the tool port.
 
 harness.permissions.apply_write_permission catches writes when the
-harness check is on (Section 21). This allowlist catches guarded tools
+harness check is on (the harness controls). This allowlist catches guarded tools
 for this actor even when that harness check is off. Call the harness
 check first, then this one.
 """

@@ -1,4 +1,4 @@
-"""15.1 Playwright status tool. Pytest stays green with no live model."""
+"""Playwright status tool. Pytest stays green with no live model."""
 
 from __future__ import annotations
 

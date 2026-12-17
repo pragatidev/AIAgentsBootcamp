@@ -1,4 +1,4 @@
-"""15.2 coding desk run_tests never reads a stale .pyc. No live model."""
+"""Coding desk run_tests never reads a stale .pyc. No live model."""
 
 from __future__ import annotations
 

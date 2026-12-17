@@ -1,4 +1,4 @@
-"""The DataFlow knowledge desk's README (25.6) is a contract: a reviewer can follow it from clone to green tests. No model."""
+"""The DataFlow knowledge desk's README is a contract: a reviewer can follow it from clone to green tests. No model."""
 
 import re
 from pathlib import Path

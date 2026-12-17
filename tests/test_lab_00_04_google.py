@@ -1,6 +1,6 @@
 """Lab 00.04 checks Google the same way as OpenAI and Anthropic. Fake keys, stub models, no network.
 
-Kept apart from test_lab_00_04.py so that file still collects the 8 items lecture 1.10 shows.
+Kept apart from test_lab_00_04.py so that file still collects the 8 items the own-key lecture shows.
 """
 
 import pytest

@@ -1,4 +1,4 @@
-"""13.1.6 MCPAdapter bind. Pytest stays green with the fixture model."""
+"""MCPAdapter bind. Pytest stays green with the fixture model."""
 
 from langchain_core.messages import HumanMessage
 

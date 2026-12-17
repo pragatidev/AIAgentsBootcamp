@@ -1,4 +1,4 @@
-"""10.3 QA checklist. Every row has a path. Bugs name a collectable test."""
+"""QA checklist. Every row has a path. Bugs name a collectable test."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""6.2 DataFlow routing. Pytest stays green with no live model."""
+"""DataFlow routing. Pytest stays green with no live model."""
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 

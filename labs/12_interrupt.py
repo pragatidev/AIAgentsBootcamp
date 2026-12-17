@@ -1,5 +1,5 @@
 # %%
-"""S12.2 Lookup is free. Refund parks. Resume with Command."""
+"""Lookup is free. Refund parks. Resume with Command."""
 
 from pathlib import Path
 import sys

@@ -1,5 +1,5 @@
 # %%
-"""S7.2 First agent loop. Fixture until a key exists. create_agent is the live path, not this file's default.
+"""First agent loop. Fixture until a key exists. create_agent is the live path, not this file's default.
 The retired agent factory from 2025 does not ship.
 """
 

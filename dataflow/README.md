@@ -1,4 +1,4 @@
-# The DataFlow knowledge desk (RAG, Sections 22 to 25)
+# The DataFlow knowledge desk (RAG and agentic RAG)
 
 A support desk that answers from the DataFlow knowledge base with a citation, looks orders up without
 searching, and refuses with one fixed sentence when nothing it retrieved survives the grader.

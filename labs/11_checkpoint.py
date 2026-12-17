@@ -1,5 +1,5 @@
 # %%
-"""S11.2 Resume a thread. Same thread_id, turns accrue."""
+"""Resume a thread. Same thread_id, turns accrue."""
 
 from pathlib import Path
 import sys

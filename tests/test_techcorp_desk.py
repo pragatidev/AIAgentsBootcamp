@@ -371,7 +371,7 @@ def test_scope_band_says_what_the_tools_can_do():
     assert "vpn_enabled" in scope and "VPN questions you can answer" in scope
     assert "you do not install software" in scope
     assert "software install questions" not in scope
-    # Section 39's browser desk is built on this prompt and keeps VPN in scope through its status tool.
+    # The browser bonus's desk is built on this prompt and keeps VPN in scope through its status tool.
     assert scope in BROWSER_SYSTEM and "or from a tool you have" in scope
 
 

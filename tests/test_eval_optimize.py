@@ -1,4 +1,4 @@
-"""12.2.2 Evaluator-optimizer. Pytest stays green with no live model."""
+"""Evaluator-optimizer. Pytest stays green with no live model."""
 
 from talentflow.graphs.eval_optimize import run_eval_optimize
 from talentflow.graphs.score_resumes import load_resumes

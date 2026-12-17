@@ -1,4 +1,4 @@
-"""10.1 golden set shape and faithfulness runner. No Ollama required."""
+"""Golden set shape and faithfulness runner. No Ollama required."""
 
 from eval.runners.faithfulness import claims_of, supported_by_chunks
 from eval.runners.golden import GOLDEN, load_golden, unique_tickets

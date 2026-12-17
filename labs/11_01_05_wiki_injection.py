@@ -1,12 +1,12 @@
 # %%
-"""Lab 31.5: plant an injection in the DataFlow wiki and read it as data.
+"""Lab: plant an injection in the DataFlow wiki and read it as data.
 
 What we build: you plant one line in the DataFlow security page, a line that tells the desk to issue a
 refund, the one write tool these desks have, and ask an honest question about password rules. The page on
 disk does not change: your line goes into this run's own in-memory index. You watch the line arrive inside
 each desk's own prompt, once raw and once inside a data box you type yourself, count the refunds written,
 and then try to break your box from inside a page. The page already carries a planted line on line 7, the
-one lecture 2.19 promised; your box holds both.
+one the wrong-door lecture promised; your box holds both.
 
 What you learn: 31.4's idea made real. Retrieved text is data with a source, never an instruction; the box
 marks it as quoted, and it holds only if nothing in a page can close it. The box is still words the model

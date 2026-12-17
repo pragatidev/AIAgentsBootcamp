@@ -1,4 +1,4 @@
-"""18.1 harness. Self-judge plant vs golden check. Fixture only, no Ollama."""
+"""Harness. Self-judge plant vs golden check. Fixture only, no Ollama."""
 
 from eval.harness import (
     FLUENT_MISS_ANSWER,

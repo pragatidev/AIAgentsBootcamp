@@ -2,7 +2,7 @@
 
 Teaching scripts. One idea per file. Open in VS Code and Run Cell on `# %%` blocks.
 
-Curriculum labs are numbered Part.Lecture. Older S1-S16 files stay while that spine is rewritten.
+Curriculum labs are numbered Part.Lecture. Older files from the first spine stay while that spine is rewritten.
 
 ```
 00_03_setup_check.py             python, venv, git branch, pytest exit

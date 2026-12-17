@@ -1,5 +1,5 @@
 # %%
-"""S8.1 Why a product needs a graph: a hidden loop you cannot test or pause."""
+"""Why a product needs a graph: a hidden loop you cannot test or pause."""
 
 from pathlib import Path
 import sys

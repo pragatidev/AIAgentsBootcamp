@@ -1,5 +1,5 @@
 # %%
-"""S14.3 Retrieve the wiki. Empty hit refuses. Keyword stand-in, not FAISS."""
+"""Retrieve the wiki. Empty hit refuses. Keyword stand-in, not FAISS."""
 
 from pathlib import Path
 import sys

@@ -1,4 +1,4 @@
-"""7.3 miss-to-test. Red on the old desk, green with the control.
+"""Miss-to-test. Red on the old desk, green with the control.
 
 The ledger starts as the shop left it, with DF-1010's refund on return, and
 the saved real run's proposals are replayed on it. The tests assert on the

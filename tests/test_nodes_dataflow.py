@@ -1,4 +1,4 @@
-"""10.1 DataFlow node tests. Classify and refuse. Pytest stays green with no key."""
+"""DataFlow node tests. Classify and refuse. Pytest stays green with no key."""
 
 from __future__ import annotations
 

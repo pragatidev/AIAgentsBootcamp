@@ -1,4 +1,4 @@
-"""7.2 the fact a guide needs (23.4): show_ledger puts the refunds on file into the lookup result."""
+"""The fact a guide needs (23.4): show_ledger puts the refunds on file into the lookup result."""
 
 import json
 import re

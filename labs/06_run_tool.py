@@ -1,5 +1,5 @@
 # %%
-"""S6.5 One happy path, one miss. No crash on unknown id."""
+"""One happy path, one miss. No crash on unknown id."""
 
 from pathlib import Path
 import sys

@@ -1,4 +1,4 @@
-"""6.1 DataFlow v1 triage graph. Pytest stays green with no live model."""
+"""DataFlow v1 triage graph. Pytest stays green with no live model."""
 
 from dataflow.graphs.v1_triage import build_v1_triage, classify
 from tests.fixtures.fake_model import FakeChatModel

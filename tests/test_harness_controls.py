@@ -1,4 +1,4 @@
-"""7.2 guide and sensor controls. Pytest stays green with no live model."""
+"""Guide and sensor controls. Pytest stays green with no live model."""
 
 from harness.sensors.refund_diff import refund_diff
 from harness.sensors.schema_assert import SchemaError, schema_assert

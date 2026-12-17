@@ -1,4 +1,4 @@
-"""S5 live labs skip without a key or a local server."""
+"""The live ping labs skip without a key or a local server."""
 
 import config
 from dataflow.llm import ping_hosted, ping_local

@@ -63,7 +63,7 @@ print("passed_for_the_wrong_reason", wrong_run.returncode == 0)
 print("cell", 2)
 print("writing_refund_count_tests")
 GOOD = test_path.read_text(encoding="utf-8")  # placeholder, replaced below
-GOOD = r'''"""7.3 miss-to-test. Red on the old desk, green with the control.
+GOOD = r'''"""Miss-to-test. Red on the old desk, green with the control.
 
 The ledger starts as the shop left it, with DF-1010's refund on return, and
 the saved real run's proposals are replayed on it. The tests assert on the

@@ -1,4 +1,4 @@
-"""13.2 Skills: frontmatter, match, reference, the Skill path cannot write."""
+"""Skills: frontmatter, match, reference, the Skill path cannot write."""
 
 from langchain_core.messages import AIMessage, HumanMessage
 

@@ -4,7 +4,7 @@ Run it with: uvicorn --factory techcorp.serve:create_app
 Keys come from TECHCORP_API_KEYS as key:user_id:role, comma separated. The caller is whoever owns the key;
 no field in a request body and no header the caller writes can name someone else. The approver of a
 parked write is the owner of the key that sends the decision. FastAPI is imported inside create_app, so
-importing techcorp never needs it. Parked runs live in an in-memory saver; Section 43 puts the
+importing techcorp never needs it. Parked runs live in an in-memory saver; the Postgres checkpointer lab puts the
 checkpointer on a database.
 """
 

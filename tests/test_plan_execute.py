@@ -1,4 +1,4 @@
-"""12.1.4 Plan and execute. Pytest stays green with no live model."""
+"""Plan and execute. Pytest stays green with no live model."""
 
 from langchain_core.documents import Document
 

@@ -30,7 +30,7 @@ from techcorp.tools.accounts import _find_user, _public_user, reset_password
 
 # %%
 # TYPE THIS: lookup_user. The decorator, the signature and the docstring are given; you type the body.
-# Its finished copy is in techcorp/tools/accounts.py, where the desk and Section 39 import it.
+# Its finished copy is in techcorp/tools/accounts.py, where the desk and the browser bonus import it.
 @tool
 def lookup_user(query: str) -> dict:
     """Look up a TechCorp employee by user id (E-4101) or by name. Returns the record or a typed miss. Use this before you reset a password."""

@@ -1,5 +1,5 @@
 # %%
-"""S5.3 Local Ollama ping. Skip if nothing is listening."""
+"""Local Ollama ping. Skip if nothing is listening."""
 
 from pathlib import Path
 import sys

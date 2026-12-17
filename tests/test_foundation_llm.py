@@ -30,7 +30,7 @@ def test_structured_output_parses_with_fixture():
 
 
 def test_ticket_reply_fails_the_impossible_schema():
-    # Lab 2.8's break: a valid TicketClass reply checked against ImpossibleTicket.
+    # The structured output lab's break: a valid TicketClass reply checked against ImpossibleTicket.
     raw = (
         '{"category": "password", "priority": "high", '
         '"user_id": "E-4101", "summary": "reset laptop password"}'

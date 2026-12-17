@@ -1,5 +1,5 @@
 # %%
-"""S13.4 Stream node updates. No model tokens in the no-key path."""
+"""Stream node updates. No model tokens in the no-key path."""
 
 from pathlib import Path
 import sys

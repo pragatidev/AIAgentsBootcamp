@@ -1,5 +1,5 @@
 # %%
-"""S16.2 Plant a cycle. Recursion limit stops it. Log the reason."""
+"""Plant a cycle. Recursion limit stops it. Log the reason."""
 
 from pathlib import Path
 import sys

@@ -1,4 +1,4 @@
-"""S9-S16 spine. No API key."""
+"""The older LangGraph spine. No API key."""
 
 from langgraph.errors import InvalidUpdateError
 from langgraph.store.memory import InMemoryStore

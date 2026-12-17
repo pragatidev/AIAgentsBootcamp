@@ -1,5 +1,5 @@
 # %%
-"""S10.4 Trim keeps the last N. No model."""
+"""Trim keeps the last N. No model."""
 
 from pathlib import Path
 import sys

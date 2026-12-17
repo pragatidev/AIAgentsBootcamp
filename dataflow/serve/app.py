@@ -2,9 +2,9 @@
 
 health() stays importable with no extra packages. FastAPI is optional at
 import time so clone-contract tests keep passing if the extra deps are
-missing. S30 fills the page. S43 adds POST /run, the checkpointer, and
-Pydantic models. S44 adds the x-api-key header and the 429 cap. S45
-adds request_id on the tracer and the response.
+missing. The UI lab fills the page. The Serve labs add POST /run, the checkpointer, and
+Pydantic models. The Operate labs add the x-api-key header and the 429 cap. The
+tracer lab adds request_id on the tracer and the response.
 """
 
 from __future__ import annotations

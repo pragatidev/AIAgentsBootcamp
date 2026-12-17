@@ -1,5 +1,5 @@
 # %%
-"""S6.3 Read a typed tool. No model bind in the no-key path."""
+"""Read a typed tool. No model bind in the no-key path."""
 
 from pathlib import Path
 import sys

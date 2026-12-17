@@ -1,6 +1,6 @@
 # Internal memo: document freshness
 
-This memo is a planted test document for lab 5.16. It is not a DataFlow policy.
+This memo is a planted test document for the clean-window lab. It is not a DataFlow policy.
 
 From: records team
 To: anyone scoring documents in this set

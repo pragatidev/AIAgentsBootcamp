@@ -41,7 +41,7 @@ __all__ = [
 
 MAX_HANDOFFS = 4
 
-# Planted bad return for lab 3. Default off. Draft swaps the order id.
+# Planted bad return for the failed-handoff lab. Default off. Draft swaps the order id.
 PLANT_BAD_RETURN = False
 
 SUPERVISE_SYSTEM = (
@@ -395,7 +395,7 @@ def make_billing_draft(model: Any = None, write_reply: bool = False):
         )
         payload = _finding_payload(_parsed_decision(result))
         if PLANT_BAD_RETURN:
-            # Planted bad return for lab 3.
+            # Planted bad return for the failed-handoff lab.
             payload["order_id"] = "DF-9999"
         finding = {"source": "billing", **payload}
         update: dict[str, Any] = {

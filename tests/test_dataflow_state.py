@@ -1,4 +1,4 @@
-"""6.3 DataFlow state and reducers. Pytest stays green with no live model."""
+"""DataFlow state and reducers. Pytest stays green with no live model."""
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage

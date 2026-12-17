@@ -1,5 +1,5 @@
 # %%
-"""S5.4 Swap the model in config, not in the graph."""
+"""Swap the model in config, not in the graph."""
 
 from pathlib import Path
 import sys

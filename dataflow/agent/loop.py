@@ -1,8 +1,8 @@
 """The agent loop: a model, tools, and a stop.
 
 Default path is a fixture. It does not call a live model. Labs replace
-`decide_tool` with a real model when S5 and S7 have a key. Pytest stays green.
-S7.4 promotes the S7.2 script into this class so the rest of the course imports it.
+`decide_tool` with a real model when the live labs have a key. Pytest stays green.
+The loop class lab promotes the first-loop script into this class so the rest of the course imports it.
 """
 
 from __future__ import annotations

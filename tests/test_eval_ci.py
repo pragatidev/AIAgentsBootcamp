@@ -1,4 +1,4 @@
-"""10.2 eval CI gate and judge parse. No Ollama required."""
+"""Eval CI gate and judge parse. No Ollama required."""
 
 from pathlib import Path
 

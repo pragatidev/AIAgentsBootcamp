@@ -1,4 +1,4 @@
-"""6.7 DataFlow fan-out. Pytest stays green with no live model."""
+"""DataFlow fan-out. Pytest stays green with no live model."""
 
 import pytest
 from langgraph.errors import InvalidUpdateError

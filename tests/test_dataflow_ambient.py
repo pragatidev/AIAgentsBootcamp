@@ -1,4 +1,4 @@
-"""6.12 ambient watcher, inbox, and nightly triage. Pytest stays green with no live model."""
+"""Ambient watcher, inbox, and nightly triage. Pytest stays green with no live model."""
 
 from __future__ import annotations
 

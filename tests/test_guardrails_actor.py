@@ -1,4 +1,4 @@
-"""11.2 actor id on a mutating call. Pytest stays green with no Ollama."""
+"""Actor id on a mutating call. Pytest stays green with no Ollama."""
 
 from dataflow.graphs.v1_triage import DeskContext
 from dataflow.ops import tracer

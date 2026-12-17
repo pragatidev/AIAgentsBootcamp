@@ -1,4 +1,4 @@
-"""S3.3 stuffed prompt is larger. Local encoding."""
+"""The stuffed prompt is larger. Local encoding."""
 
 import tiktoken
 

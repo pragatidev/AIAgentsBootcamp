@@ -1,4 +1,4 @@
-"""13.1.7 gated MCP refund. Fixture model, in-process server, temp ledger."""
+"""Gated MCP refund. Fixture model, in-process server, temp ledger."""
 
 from dataflow.mcp.bind import bind_mcp_tools, close_mcp
 from dataflow.mcp.gated import build_gated_mcp, resume_gated

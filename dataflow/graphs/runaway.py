@@ -1,7 +1,7 @@
 """Caps on a looping desk: recursion_limit, RemainingSteps, timeout, spend.
 
 build_runaway plants a loop that never sets done. The world (the graph)
-misbehaves here, not the model. The S16 bounce helper stays for run_with_cap(8).
+misbehaves here, not the model. The older bounce helper stays for run_with_cap(8).
 """
 
 from __future__ import annotations
@@ -129,7 +129,7 @@ def bounce(state: LoopState) -> dict:
 
 
 def build_bounce():
-    """Planted cycle for the S16 lab. No model."""
+    """Planted cycle for the cap lab (labs/16_cap.py). No model."""
     graph = StateGraph(LoopState)
     graph.add_node("bounce", bounce)
     graph.add_edge(START, "bounce")
@@ -308,7 +308,7 @@ def build_spend_capped(budget_tokens: int = 600, model=None):
 def run_with_cap(graph=None, ticket=None, recursion_limit: int = 8):
     """Run a graph with config recursion_limit.
 
-    Legacy S16: run_with_cap(8) plants the bounce cycle and returns a dict.
+    Legacy cap lab: run_with_cap(8) plants the bounce cycle and returns a dict.
     """
     if isinstance(graph, int) or graph is None:
         limit = graph if isinstance(graph, int) else recursion_limit

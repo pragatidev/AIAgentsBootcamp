@@ -1,4 +1,4 @@
-"""Part 4 profile and recall. Fixture embedder. No Ollama."""
+"""Memory profile and recall. Fixture embedder. No Ollama."""
 
 from datetime import datetime, timedelta, timezone
 

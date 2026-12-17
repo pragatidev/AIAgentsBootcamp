@@ -1,4 +1,4 @@
-"""TechCorp tools land here in Part 5."""
+"""TechCorp tools land here in the LangChain section."""
 
 from techcorp.tools.accounts import grant_access, lookup_user, reset_password
 

@@ -1,4 +1,4 @@
-"""Render one customer-facing markdown page as a PDF and a Word file for lab 22.6. Maintainer script.
+"""Render one customer-facing markdown page as a PDF and a Word file for the PDF and Word lab. Maintainer script.
 
 The two files under dataflow/documents/ are committed, so a student needs only the readers (pypdf and
 python-docx); this script needs reportlab and python-docx and is run by a maintainer when the page

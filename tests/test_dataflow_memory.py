@@ -1,4 +1,4 @@
-"""6.4 DataFlow checkpointer and store. Pytest stays green with no live model."""
+"""DataFlow checkpointer and store. Pytest stays green with no live model."""
 
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.sqlite import SqliteSaver

@@ -1,4 +1,4 @@
-"""Part 3 context tools. Fixture models. No Ollama."""
+"""Context tools. Fixture models. No Ollama."""
 
 from pathlib import Path
 
@@ -371,7 +371,7 @@ def test_the_desk_uses_the_reader_it_is_given():
     assert seen == ["return_policy.md"]
 
 
-# The raw replies of the 2026-09-12 capture of lab 5.16, word for word: one context, then the three children.
+# The raw replies of the 2026-09-12 capture of the clean-window lab, word for word: one context, then the three children.
 CAP_ONE_CONTEXT = '[{"name": "return_policy.md", "score": 10, "reason": "Directly addresses return window, conditions, and return process for purchased items"}, {"name": "employee_handbook.txt", "score": 2, "reason": "Focuses on internal employee policies, not customer return procedures"}, {"name": "shipping.md", "score": 4, "reason": "Provides shipping status info which may indirectly relate to return eligibility timelines"}]'
 CAP_CHILDREN = {
     "return_policy.md": '[{"name": "return_policy.md", "score": 9, "reason": "Provides key return policy details (30-day window, unused item requirement, transit restrictions) directly relevant to the customer\'s return request."}]',

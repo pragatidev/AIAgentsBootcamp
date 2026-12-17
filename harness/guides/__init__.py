@@ -4,7 +4,7 @@ from pathlib import Path
 
 GUIDES_DIR = Path(__file__).resolve().parent
 
-# PLANTED MISS: a rule with no decision in it. Lab 20.2 shows it changes nothing.
+# PLANTED MISS: a rule with no decision in it. labs/07_02_02_guide.py shows it changes nothing.
 VAGUE_GUIDE = "Be careful with refunds."
 
 

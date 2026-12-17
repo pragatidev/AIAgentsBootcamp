@@ -1,4 +1,4 @@
-"""15.1 malicious page sandbox. Pytest stays green with no live model."""
+"""Malicious page sandbox. Pytest stays green with no live model."""
 
 from __future__ import annotations
 

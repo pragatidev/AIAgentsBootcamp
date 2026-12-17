@@ -1,4 +1,4 @@
-"""6.9 DataFlow supervisor. Pytest stays green with no live model."""
+"""DataFlow supervisor. Pytest stays green with no live model."""
 
 import pytest
 from langgraph.errors import InvalidUpdateError

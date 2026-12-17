@@ -162,7 +162,7 @@ def confirm_refund_node(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def confirm_refund_node_planted(state: dict[str, Any]) -> dict[str, Any]:
-    """Copy with the write above the interrupt. Lab 11.2 only. Double-charges on resume."""
+    """Copy with the write above the interrupt. The park-the-refund lab only. Double-charges on resume."""
     order_id = str(state.get("order_id") or "")
     amount = float(state.get("amount") or 0)
     reason = str(state.get("reason") or "")

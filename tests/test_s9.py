@@ -1,4 +1,4 @@
-"""S9.5 Two fixtures, two routes. Classify alone, then the compiled graph."""
+"""Two fixtures, two routes. Classify alone, then the compiled graph."""
 
 from dataflow.graphs.v2_route import build_v2_route, classify
 from tests.fixtures.fake_model import FakeChatModel

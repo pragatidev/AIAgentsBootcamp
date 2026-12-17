@@ -1,5 +1,5 @@
 # %%
-"""S1.3 Clone contract. No API key."""
+"""Clone contract. No API key."""
 
 from pathlib import Path
 import subprocess

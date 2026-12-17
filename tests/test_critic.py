@@ -1,4 +1,4 @@
-"""12.1.6 TalentFlow critic. Pytest stays green with no live model."""
+"""TalentFlow critic. Pytest stays green with no live model."""
 
 from talentflow.graphs.critic import build_critic, critic
 from talentflow.graphs.score_resumes import load_resumes

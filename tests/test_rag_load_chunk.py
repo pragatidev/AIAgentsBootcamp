@@ -1,4 +1,4 @@
-"""8.1 loaders and chunkers. No live model."""
+"""Loaders and chunkers. No live model."""
 
 from pathlib import Path
 

@@ -22,7 +22,7 @@ Labs:
 
 ## When to use it
 
-Ask four questions about the job. This is the same test as lecture 17.4.
+Ask four questions about the job. This is the test for a deep agent against a drawn graph.
 
 1. Do you know the steps in advance? A ticket, yes: classify, look up, reply. A research question, no: which documents matter depends on what the first ones say. Known steps want a drawn graph. Unknown steps want a plan.
 2. How many sources? One or two, a drawn graph with tools. Many, and the number changes with the job, a deep agent with subagents.

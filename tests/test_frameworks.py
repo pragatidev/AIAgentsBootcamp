@@ -1,4 +1,4 @@
-"""Part 16 framework labs. Rubric structure plus import skips."""
+"""Framework labs. Rubric structure plus import skips."""
 
 from __future__ import annotations
 

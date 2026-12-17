@@ -1,4 +1,4 @@
-"""S7.4 class matches the fixture loop."""
+"""The loop class matches the fixture loop."""
 
 from dataflow.agent.loop import AgentLoop, run_loop
 from dataflow.tools.escalate import escalate_to_human

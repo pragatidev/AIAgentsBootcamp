@@ -1,4 +1,4 @@
-"""6.8 caps: recursion limit, RemainingSteps, timeout, spend. No live model."""
+"""Caps: recursion limit, RemainingSteps, timeout, spend. No live model."""
 
 from __future__ import annotations
 

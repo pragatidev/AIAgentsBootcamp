@@ -675,9 +675,9 @@ What it means: the same mistake as pytest stops on 6 errors during collection. S
 
 Fix **(tested)**: `cd AIAgentsBootcamp` and run `pytest -q` there.
 
-## The RAG labs (Sections 22 to 25, and 31.5)
+## The RAG labs (and the wiki injection lab)
 
-### `docker compose` cannot start Postgres (lab 23.4)
+### `docker compose` cannot start Postgres (the pgvector lab)
 
 Caused on the test machine on 2026-11-02 with Docker Desktop installed and not running, on
 `labs/08_02_04_pgvector.py`:
@@ -696,7 +696,7 @@ missing, the lab prints `BLOCKED ON DOCKER` and `docker is not installed or not 
 Fix **(not tested here)**: start Docker Desktop, wait until it says it is running, and run the lab again. The first
 `docker compose up` downloads the `pgvector/pgvector:pg16` image, which takes a while once.
 
-### The pgvector lab prints `Collection not found` (lab 23.4)
+### The pgvector lab prints `Collection not found` (the pgvector lab)
 
 Caused on the test machine on 2026-11-12, on the first run of `labs/08_02_04_pgvector.py` against a new Postgres
 volume, with Docker Desktop running:
@@ -713,7 +713,7 @@ exist and the two lines are gone.
 
 Fix: none needed.
 
-### The json loader says `jq package not found` (lab 22.3)
+### The json loader says `jq package not found` (the knowledge base loader lab)
 
 ```
 JSONLoader_error ImportError: jq package not found, please install it with `pip install jq`

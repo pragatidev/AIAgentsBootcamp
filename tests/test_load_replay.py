@@ -1,4 +1,4 @@
-"""10.3 load replay. p95 of a known list and a hung ticket. No Ollama."""
+"""Load replay. p95 of a known list and a hung ticket. No Ollama."""
 
 import re
 

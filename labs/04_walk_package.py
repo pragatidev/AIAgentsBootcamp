@@ -1,5 +1,5 @@
 # %%
-"""S4.5 Walk the DataFlow package. Empty folders they will fill."""
+"""Walk the DataFlow package. Empty folders they will fill."""
 
 from pathlib import Path
 import sys

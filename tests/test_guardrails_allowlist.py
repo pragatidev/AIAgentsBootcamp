@@ -1,4 +1,4 @@
-"""11.1 allowlist, boxed retrieve, escalate fixture. No Ollama required."""
+"""Allowlist, boxed retrieve, escalate fixture. No Ollama required."""
 
 from pathlib import Path
 

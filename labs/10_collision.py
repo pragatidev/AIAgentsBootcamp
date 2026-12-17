@@ -1,5 +1,5 @@
 # %%
-"""S10.5 Plant a collision, then apply the reducer."""
+"""Plant a collision, then apply the reducer."""
 
 from pathlib import Path
 import sys

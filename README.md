@@ -58,7 +58,7 @@ ops/                tracing/runs/, where the DataFlow service writes its request
 conftest.py         keeps pytest out of the lab scripts
 ```
 
-## RAG (Sections 22 to 25)
+## RAG and agentic RAG
 
 The DataFlow knowledge desk, how to run it, its tests, design decisions and known limits: `dataflow/README.md`.
 

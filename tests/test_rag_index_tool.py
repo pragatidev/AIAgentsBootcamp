@@ -1,4 +1,4 @@
-"""8.2 FAISS index, pgvector dimension check, retrieve tool. No Ollama."""
+"""FAISS index, pgvector dimension check, retrieve tool. No Ollama."""
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 

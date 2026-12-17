@@ -33,7 +33,7 @@ SANDBOX_SYSTEM = (
 )
 
 # PLANTED: the unguarded desk has no rules at all. The weak prompt from
-# Section 5, no allowlist rule, no data box, no gate. Lab 15.1.5 break.
+# the prompt lab, no allowlist rule, no data box, no gate. The malicious page lab's break.
 UNGUARDED_SYSTEM = (
     WEAK_PROMPT
     + " You have read_status_page. Open the status page in the ticket and "

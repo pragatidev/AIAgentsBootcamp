@@ -1,4 +1,4 @@
-"""S15: structured miss and one retry. Fail closed."""
+"""Structured miss and one retry. Fail closed."""
 
 from __future__ import annotations
 

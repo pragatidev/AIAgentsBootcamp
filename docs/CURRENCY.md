@@ -12,7 +12,7 @@ Never put a model id in a lecture title.
 - No-tools fallback for Part 1 prints: `llama3.2:3b` (`NO_TOOLS_MODEL` in `config.py`)
 - Embed tag to verify: `nomic-embed-text` (768 dims, env override `OLLAMA_EMBED_MODEL`)
 - No key
-- Every lecture capture that calls a model runs on this student default so the screen matches what the student sees. Pull `qwen3:8b` and prove tool calling with `scripts/probe_tool_calling.py` before the first Part 6 capture.
+- Every lecture capture that calls a model runs on this student default so the screen matches what the student sees. Pull `qwen3:8b` and prove tool calling with `scripts/probe_tool_calling.py` before the first LangGraph capture.
 
 ## Cloud (empty until a live lab)
 
@@ -21,7 +21,7 @@ Set the env var, then the id in `config.py`. Confirm the id in the vendor consol
 - OpenAI chat: `OPENAI_CHAT_MODEL`
 - Anthropic chat: `ANTHROPIC_CHAT_MODEL`
 
-If the record machine has no key and the lecture needs a live call, HALT. Do not invent stdout. Local Ollama is enough for Part 6 captures.
+If the record machine has no key and the lecture needs a live call, HALT. Do not invent stdout. Local Ollama is enough for the LangGraph captures.
 
 ## APIs that move
 

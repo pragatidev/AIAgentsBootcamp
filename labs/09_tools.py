@@ -1,5 +1,5 @@
 # %%
-"""S9.4 Agent, ToolNode, back. One ticket. Fixture model."""
+"""Agent, ToolNode, back. One ticket. Fixture model."""
 
 from pathlib import Path
 import json

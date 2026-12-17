@@ -1,4 +1,4 @@
-"""6.10 local tracer and langgraph.json. Pytest stays green with no key."""
+"""Local tracer and langgraph.json. Pytest stays green with no key."""
 
 from __future__ import annotations
 
