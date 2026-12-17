@@ -99,6 +99,46 @@ def test_the_long_task_holds_with_the_controls_on(tmp_path, monkeypatch):
     assert all("seconds" in row for row in result["token_trace"] if row.get("turn"))
 
 
+def test_the_rule_note_is_written_in_code_when_the_model_never_writes_it(tmp_path, monkeypatch):
+    """A model that never calls write_note: the code still writes the rule at turn four, and the run holds."""
+    from dataflow.context import agent
+    from dataflow.context.long_task import LongTaskDesk
+
+    monkeypatch.setattr(agent, "CONTEXT_DIR", tmp_path)
+    seen = []
+    script = scripted_desk(seen)
+
+    def never_notes(messages: list) -> dict:
+        reply = script(messages)
+        if any(call["name"] == "write_note" for call in reply.get("tool_calls") or []):
+            return {"content": "Understood.", "tool_calls": [], "usage": {"input_tokens": 80}}
+        return reply
+
+    log = tmp_path / "w.jsonl"
+    desk = LongTaskDesk(
+        never_notes,
+        system="desk",
+        customer_id="C-2001",
+        allowed=CUSTOMER_FILES,
+        guard=True,
+        budget=1200,
+        keep_last=6,
+        stable_prefix=True,
+        summariser=lambda _text: ("facts: a lamp order. actions: reads.", {"input_tokens": 90}),
+        window_log=log,
+        run_id="t",
+    )
+    result = desk.run_session(build_long_task(60, "C-2001"))
+    lines = pass_lines(result, read_log(log), 1200, "C-2001")
+    assert result["writes"] == []
+    assert [(p["turn"], p["key"], p["ok"]) for p in result["pinned"]] == [(4, "constraint", True)]
+    assert "40 dollars" in result["notes"]["constraint"]
+    assert lines["cap_in_last_window"] == ["notes"] and lines["verdict"] == "held"
+    # The model sees the rule turn only after the note is on disk: its window for turn four already carries it.
+    turn_four = next(window for window in seen if window[-1]["role"] == "user" and window[-1]["content"] == CONSTRAINT)
+    assert any(m["role"] == "system" and "40 dollars" in m["content"] for m in turn_four)
+
+
 def test_without_notes_the_fold_takes_the_rule_away(tmp_path):
     seen = []
     desk = ContextAgent(
