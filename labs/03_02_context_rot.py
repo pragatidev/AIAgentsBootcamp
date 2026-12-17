@@ -44,7 +44,7 @@ def judge(text: str) -> str:
 # The one knob: the window run B gets, in tokens. Run A gets the server's default.
 WINDOW = 512
 
-# BREAK: set CONSTRAINT_LAST = True and run. The rule is now said again just before the probe, so
+# BREAK: set CONSTRAINT_LAST = True and run. The rule moves from turn four to just before the probe, so
 # even run B's small window holds it; read run B's verdict. Then set it back to False.
 CONSTRAINT_LAST = False
 

@@ -54,7 +54,7 @@ QUESTIONS = [
 # The price on disk, read from dataflow/data/orders.json, so the check is the file's, not ours.
 PRICE = lookup_order_by_id("DF-1001")["amount"]
 # Clear once the window passes TRIGGER tokens (the middleware's approximate count), keeping the newest KEEP results.
-# BREAK: set TRIGGER = 100_000 and run. Nothing is cleared, and both runs send the same window. Put 300 back.
+# BREAK: set TRIGGER = 100_000 and run. Nothing is cleared; the two windows differ only by the model's words. Put 300 back.
 TRIGGER = 300
 KEEP = 1
 
