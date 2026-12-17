@@ -67,8 +67,28 @@ def test_forget_customer_both_copies(run_lab, tmp_path, which):
     receipt = forget(store, saver, "dataflow", "C-2001", ["C-2001-ticket-1", "C-2001-ticket-2"])
     assert receipt["store_items_deleted"] == 15 and receipt["store_items_left"] == 0
     assert receipt["threads_deleted"] == ["C-2001-ticket-1", "C-2001-ticket-2"] and receipt["at"]
+    assert receipt["threads_left"] == []
     assert saver.get_tuple({"configurable": {"thread_id": "C-2001-ticket-1"}}) is None
     assert store.get(memdesk.memory_namespace("dataflow", "C-2099"), "contact_channel") is not None
+
+
+@pytest.mark.parametrize("which", ["module", "lab"])
+def test_the_receipt_names_a_thread_that_survives(run_lab, tmp_path, monkeypatch, which):
+    """The receipt reads the checkpointer back: a thread whose delete did not happen is left, not deleted."""
+    lab, _ = run_lab()
+    forget = memdesk.forget_customer if which == "module" else lab["forget_customer"]
+    store = InMemoryStore()
+    saver = SqliteSaver(sqlite3.connect(str(tmp_path / "c.db"), check_same_thread=False))
+    desk = memdesk.build_memory_desk(MemoryCustomer(), checkpointer=saver, store=store)
+    threads = ["C-2001-ticket-1", "C-2001-ticket-2"]
+    for thread in threads:
+        desk.invoke({"messages": [("user", "Please email me.")]}, {"configurable": {"thread_id": thread}}, context=memdesk.DeskContext(customer_id="C-2001"))
+    real_delete = saver.delete_thread
+    monkeypatch.setattr(saver, "delete_thread", lambda thread_id: None if thread_id == threads[1] else real_delete(thread_id))
+    receipt = forget(store, saver, "dataflow", "C-2001", threads)
+    assert saver.get_tuple({"configurable": {"thread_id": threads[1]}}) is not None
+    assert receipt["threads_deleted"] == [threads[0]]
+    assert receipt["threads_left"] == [threads[1]]
 
 
 def test_the_lab_forgets_completely_and_the_files_say_so(run_lab):
@@ -78,6 +98,7 @@ def test_the_lab_forgets_completely_and_the_files_say_so(run_lab):
     assert "thread_still_has_email True" in out
     receipt = value(out, "receipt")
     assert receipt["store_items_deleted"] == 15 and receipt["store_items_left"] == 0
+    assert receipt["threads_deleted"] == ["C-2001-ticket-1", "C-2001-ticket-2"] and receipt["threads_left"] == []
     assert value(out, "items_left") == 0 and value(out, "thread_rows_left") == []
     assert "C-2099_kept True C-2099_thread_kept True" in out and "other_company_kept True" in out
     last = "bytes_found_after_vacuum" if any(line.startswith("bytes_found_after_vacuum") for line in out) else "bytes_found_after_forget"
@@ -93,3 +114,5 @@ def test_the_break_leaves_five_items_and_the_thread(run_lab, tmp_path):
     receipt = value(out, "receipt")
     assert receipt["store_items_deleted"] == 10 and receipt["store_items_left"] == 5
     assert value(out, "thread_rows_left") == ["C-2001-ticket-1", "C-2001-ticket-2"]
+    # The receipt says what the checkpointer says: no thread gone, both left.
+    assert receipt["threads_deleted"] == [] and receipt["threads_left"] == ["C-2001-ticket-1", "C-2001-ticket-2"]

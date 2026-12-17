@@ -15,11 +15,11 @@ deletion receipt holds, and how to check a forget on the storage instead of trus
 did it.
 
 What will be true on your screen: items 15; the one-call forget deleting 10 and leaving 5, and the
-thread still holding the email; the receipt (15 items, two threads, the time); 0 items and 0 thread
-rows left; the bytes found in each database file for the email and the customer's drawer, before
-and, if a delete left them in the file, after a VACUUM; C-2099 and the other company kept. Then the
-optional Postgres cell: run when DATAFLOW_PG_URL points at a running Postgres, skipped with the
-reason otherwise. One run on one day; what the files hold is read, not assumed.
+thread still holding the email; the receipt (15 items deleted, 0 left, two threads gone, none left,
+the time); 0 items and 0 thread rows left; the bytes found in each database file for the email and
+the customer's drawer, before and, if a delete left them in the file, after a VACUUM; C-2099 and the
+other company kept. Then the optional Postgres cell: run when DATAFLOW_PG_URL points at a running
+Postgres, else skipped with the reason. One run on one day; what the files hold is read, not assumed.
 Run python -m pytest tests/test_lab_04_06.py -q to test your forget_customer.
 """
 
@@ -39,7 +39,7 @@ from langgraph.store.sqlite import SqliteStore
 
 import config
 from dataflow.envelope import DeskContext
-from dataflow.memory.desk import build_memory_desk, items_in, memory_namespace, remember
+from dataflow.memory.desk import build_memory_desk, items_in, memory_namespace, remember, thread_on_file
 
 TENANT = "dataflow"
 CUSTOMER = "C-2001"
@@ -52,7 +52,7 @@ DRAWER = ".".join(memory_namespace(TENANT, CUSTOMER))
 # %%
 # TYPE THIS: forget_customer. Its finished copy is in dataflow/memory/desk.py.
 # BREAK: replace the while loop with one pass, for item in store.search(ns): delete it, and delete
-# nothing from the checkpointer. Run: five items are left, and the email is still on the thread.
+# nothing from the checkpointer. Run: five items are left, and the receipt lists both threads as left.
 def forget_customer(store, checkpointer, tenant: str, customer_id: str, thread_ids: list[str]) -> dict:
     """Every item in the customer's namespace, page by page until none is left, then every thread; a receipt."""
     ns = memory_namespace(tenant, customer_id)
@@ -66,12 +66,14 @@ def forget_customer(store, checkpointer, tenant: str, customer_id: str, thread_i
             deleted += 1
     for thread_id in thread_ids:
         checkpointer.delete_thread(thread_id)
+    threads_left = [t for t in thread_ids if thread_on_file(checkpointer, t)]
     return {
         "tenant": tenant,
         "customer_id": customer_id,
         "store_items_deleted": deleted,
         "store_items_left": len(items_in(store, ns)),
-        "threads_deleted": list(thread_ids),
+        "threads_deleted": [t for t in thread_ids if t not in threads_left],
+        "threads_left": threads_left,
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
 

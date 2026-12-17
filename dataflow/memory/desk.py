@@ -7,7 +7,7 @@ the model's text; the order lookup answers only for that customer, by the same e
 goes through one typed tool whose arguments code checks; every memory is a record with a value, a
 source and a date; each kind has a lifetime, and a store that keeps a clock gets it too; the
 profile is read before every model call with expired keys dropped; and a forget pages the store
-until it is empty and deletes the customer's threads, then hands back a receipt.
+until it is empty and deletes the customer's threads, then checks both for a receipt.
 
 No hand-built graph: the store and checkpointer classes are LangGraph's packages under create_agent.
 """
@@ -192,6 +192,11 @@ def build_memory_desk(
     )
 
 
+def thread_on_file(checkpointer: Any, thread_id: str) -> bool:
+    """True while the checkpointer still holds a checkpoint for this thread, in any namespace."""
+    return next(iter(checkpointer.list({"configurable": {"thread_id": thread_id}}, limit=1)), None) is not None
+
+
 def forget_customer(
     store: BaseStore,
     checkpointer: Any,
@@ -200,7 +205,8 @@ def forget_customer(
     thread_ids: list[str],
 ) -> dict:
     """Forget one customer completely: every item in their namespace, page by page until none is left,
-    then every thread they own. Returns a receipt with the counts and the time."""
+    then every thread they own. Returns a receipt of what is gone and what is left, each read back from
+    the store and the checkpointer after the delete, and the time."""
     ns = memory_namespace(tenant, customer_id)
     deleted = 0
     while True:
@@ -212,11 +218,13 @@ def forget_customer(
             deleted += 1
     for thread_id in thread_ids:
         checkpointer.delete_thread(thread_id)
+    threads_left = [t for t in thread_ids if thread_on_file(checkpointer, t)]
     return {
         "tenant": tenant,
         "customer_id": customer_id,
         "store_items_deleted": deleted,
         "store_items_left": len(items_in(store, ns)),
-        "threads_deleted": list(thread_ids),
+        "threads_deleted": [t for t in thread_ids if t not in threads_left],
+        "threads_left": threads_left,
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

@@ -133,7 +133,7 @@ def test_forget_customer_pages_the_store_deletes_the_threads_and_keeps_everyone_
     assert len(memdesk.items_in(store, ns)) == 15 and len(store.search(ns)) == 10
     receipt = memdesk.forget_customer(store, saver, "dataflow", "C-2001", ["C-2001-t1", "C-2001-t2"])
     assert receipt["store_items_deleted"] == 15 and receipt["store_items_left"] == 0
-    assert receipt["threads_deleted"] == ["C-2001-t1", "C-2001-t2"] and receipt["at"]
+    assert receipt["threads_deleted"] == ["C-2001-t1", "C-2001-t2"] and receipt["at"] and receipt["threads_left"] == []
     assert saver.get_tuple({"configurable": {"thread_id": "C-2001-t1"}}) is None
     assert saver.get_tuple({"configurable": {"thread_id": "C-2099-t1"}}) is not None
     assert store.search(memdesk.memory_namespace("acme", "C-2001")) and store.search(memdesk.memory_namespace("dataflow", "C-2099"))
